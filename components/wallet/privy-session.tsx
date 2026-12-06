@@ -62,7 +62,7 @@ function Bridge({ children }: { children: React.ReactNode }) {
   // One signature per wallet per page load opens the API session (Sign-In With Solana). Declining it leaves the
   // wallet connected but the account-bound screens unavailable; it is not retried until the address changes.
   useEffect(() => {
-    if (!env.apiUrl || env.mock || !wallet || !address) return;
+    if (!env.apiUrl || !wallet || !address) return;
     if (apiTokens?.address === address || attempted.current === address) return;
     attempted.current = address;
     setSigning(true);
@@ -80,7 +80,7 @@ function Bridge({ children }: { children: React.ReactNode }) {
     }
   }, [address, apiTokens]);
 
-  const apiStatus: SessionState["apiStatus"] = !env.apiUrl || env.mock ? "off" : signing ? "signing" : apiTokens && apiTokens.address === address ? "signed-in" : failed ? "failed" : "off";
+  const apiStatus: SessionState["apiStatus"] = !env.apiUrl ? "off" : signing ? "signing" : apiTokens && apiTokens.address === address ? "signed-in" : failed ? "failed" : "off";
 
   const value = useMemo<SessionState>(
     () => ({
@@ -103,29 +103,22 @@ function Bridge({ children }: { children: React.ReactNode }) {
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
-/** Demo wallet shown in mock mode (the same sample address as the design demo). Never a real account. */
-const DEMO_ADDRESS = "7xKpRz2mVq8NwYbT4cLdHs9eUjF6aGn3fQe";
-
-/**
- * Used when no Privy app id is configured. In mock mode it offers a sample wallet so every screen can be explored;
- * otherwise sign-in is reported as not configured.
- */
+/** Used when no Privy app id is configured: there is no wallet to offer, so sign-in reports why. */
 function FallbackSession({ children }: { children: React.ReactNode }) {
-  const [connected, setConnected] = useState(env.mock);
   const value = useMemo<SessionState>(
     () => ({
       ready: true,
-      address: connected ? DEMO_ADDRESS : null,
-      walletName: connected ? "Phantom" : null,
-      signIn: () => setConnected(env.mock),
-      signOut: () => setConnected(false),
+      address: null,
+      walletName: null,
+      signIn: () => undefined,
+      signOut: () => undefined,
       signAndSend: async () => {
         throw new Error("Signing is unavailable without a Privy app id (NEXT_PUBLIC_PRIVY_APP_ID).");
       },
       apiStatus: "off",
-      error: env.mock ? null : "Sign-in is not configured.",
+      error: "Sign-in is not configured.",
     }),
-    [connected],
+    [],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

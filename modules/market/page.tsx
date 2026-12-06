@@ -8,7 +8,6 @@ import { compactMoney } from "@/lib/format";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { MarketToolbar } from "./components/market-toolbar";
 import { StockList } from "./components/stock-list";
-import { TrendingCarousel } from "./components/trending-carousel";
 import type { MarketTab, MarketView } from "./types/market";
 import { useStocks } from "./hooks/useStocks";
 import { filterStocks } from "./utils/stocks";
@@ -16,7 +15,7 @@ import { filterStocks } from "./utils/stocks";
 /** The `/markets` screen: trending carousel, then every stock with filters and a layout switch. */
 export default function MarketsPage() {
   const { balanceOf, priceOf } = usePortfolio();
-  const { stocks: all, isLive, isLoading, error } = useStocks();
+  const { stocks: all, isLoading, error } = useStocks();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<MarketTab>("traded");
   const [view, setView] = useState<MarketView>("list");
@@ -31,12 +30,6 @@ export default function MarketsPage() {
       <p className="mt-1 mb-6 text-sm text-t2">
         <b className="font-semibold text-t1">{compactMoney(volume)}</b> traded today · <b className="font-semibold text-match">{compactMoney(matched)}</b> matched in SAMA
       </p>
-      {!isLive && (
-        <section className="mb-7">
-          <h2 className="mb-3 text-lg font-semibold">Trending in SAMA</h2>
-          <TrendingCarousel />
-        </section>
-      )}
       <MarketToolbar query={query} onQuery={setQuery} tab={tab} onTab={setTab} view={view} onView={setView} />
       {isLoading ? (
         <Card>
