@@ -1,12 +1,16 @@
 /**
- * Minimal QR encoder, written out so no library is needed. It covers exactly what the Receive screen needs: a short
- * UTF-8 string (a Solana address, up to 53 bytes) as a version 3, error-correction level L, mask 0 symbol. Anything
- * longer returns null and the screen shows the address as text only.
+ * Minimal QR encoder, written out so no library is needed. It covers what the Receive screen needs: a short UTF-8
+ * string (a Solana address, up to 62 bytes) as a version 4, error-correction level M, mask 0 symbol. Level M leaves
+ * room for a logo over the middle. Anything longer returns null and the screen shows the address as text only.
  */
-const SIZE = 29;
-const DATA_WORDS = 55;
-const EC_WORDS = 15;
-const FORMAT_BITS = 0x77c4; // level L, mask 0, with its BCH code and XOR mask applied
+export const QR_SIZE = 33;
+const SIZE = QR_SIZE;
+const BLOCKS = 2;
+const BLOCK_DATA = 32;
+const DATA_WORDS = BLOCKS * BLOCK_DATA;
+const EC_WORDS = 18; // per block
+const MAX_BYTES = 62;
+const FORMAT_BITS = 0x5412; // level M, mask 0, with its BCH code and XOR mask applied
 
 const mul = (a: number, b: number): number => {
   let r = 0;
@@ -40,7 +44,7 @@ function reedSolomon(data: number[]): number[] {
 /** Rows of dark (true) and light (false) modules, or null when the text does not fit. */
 export function qrMatrix(text: string): boolean[][] | null {
   const bytes = [...new TextEncoder().encode(text)];
-  if (bytes.length === 0 || bytes.length > 53) return null;
+  if (bytes.length === 0 || bytes.length > MAX_BYTES) return null;
 
   // Bit stream: mode 0100, 8-bit length, the bytes, terminator, padding to 55 codewords.
   const bits: number[] = [];
@@ -55,7 +59,12 @@ export function qrMatrix(text: string): boolean[][] | null {
   const words: number[] = [];
   for (let i = 0; i < bits.length; i += 8) words.push(parseInt(bits.slice(i, i + 8).join(""), 2));
   for (let pad = 0xec; words.length < DATA_WORDS; pad ^= 0xec ^ 0x11) words.push(pad);
-  const all = [...words, ...reedSolomon(words)];
+  // Two blocks, interleaved: data words first, then the error-correction words.
+  const blocks = [words.slice(0, BLOCK_DATA), words.slice(BLOCK_DATA)];
+  const ec = blocks.map(reedSolomon);
+  const all: number[] = [];
+  for (let i = 0; i < BLOCK_DATA; i++) blocks.forEach((b) => all.push(b[i]!));
+  for (let i = 0; i < EC_WORDS; i++) ec.forEach((b) => all.push(b[i]!));
 
   const m: boolean[][] = Array.from({ length: SIZE }, () => new Array<boolean>(SIZE).fill(false));
   const fixed: boolean[][] = Array.from({ length: SIZE }, () => new Array<boolean>(SIZE).fill(false));
@@ -82,7 +91,7 @@ export function qrMatrix(text: string): boolean[][] | null {
   finder(SIZE - 4, 3);
   finder(3, SIZE - 4);
   for (let dy = -2; dy <= 2; dy++)
-    for (let dx = -2; dx <= 2; dx++) set(22 + dx, 22 + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    for (let dx = -2; dx <= 2; dx++) set(26 + dx, 26 + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
 
   const bit = (i: number) => ((FORMAT_BITS >>> i) & 1) === 1;
   for (let i = 0; i <= 5; i++) set(8, i, bit(i));

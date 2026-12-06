@@ -35,8 +35,7 @@ const MAP = {
   alert: "danger-triangle-bold",
   sun: "sun-bold",
   moon: "moon-bold",
-  logout: "logout-2-bold",
-  sidebar: "sidebar-minimalistic-bold",
+  logout: "power-bold",
 };
 
 const ids = [...new Set(Object.values(MAP))].join(",");

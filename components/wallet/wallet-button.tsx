@@ -37,6 +37,23 @@ function MenuItem({ icon, danger, onClick, children }: { icon: IconName; danger?
   );
 }
 
+/** Square action tile in the wallet menu, as in web3 wallet account panels. */
+function MenuTile({ icon, danger, onClick, children }: { icon: IconName; danger?: boolean; onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      popoverTarget={MENU_ID}
+      popoverTargetAction="hide"
+      onClick={onClick}
+      className={cx("flex flex-col items-center gap-1.5 rounded-2xl bg-s2 px-2 py-3.5 text-[13px] font-medium transition hover:bg-hov active:scale-[.97]", danger ? "text-neg" : "text-t1")}
+    >
+      <Icon name={icon} size={24} />
+      {children}
+    </button>
+  );
+}
+
 /** Top-right wallet control: "Connect wallet" when signed out (opens Privy), otherwise the address pill with its menu. */
 export function WalletButton() {
   const { ready, address, walletName, signIn, signOut } = useSession();
@@ -82,28 +99,35 @@ export function WalletButton() {
         role="menu"
         className="fixed inset-auto top-15 right-4 left-auto m-0 w-65 phone:top-17 phone:right-auto phone:left-4 -translate-y-1.5 rounded-[18px] border border-bd bg-s1 p-2 text-t1 opacity-0 shadow-pop transition-[opacity,translate,display,overlay] transition-discrete duration-150 open:translate-y-0 open:opacity-100 starting:open:-translate-y-1.5 starting:open:opacity-0"
       >
-        <div className="flex items-center gap-2.5 px-2.5 pt-2 pb-3">
-          <WalletAvatar address={address} walletName={walletName} size={36} />
-          <span>
-            <b>{walletName ?? "Wallet"}</b>
-            <small className="block font-mono text-t3">{shortAddress(address)}</small>
+        <div className="flex flex-col items-center gap-1 px-2.5 pt-3 pb-4 text-center">
+          <span className="size-14 overflow-hidden rounded-full [&>*]:size-full">
+            <WalletAvatar address={address} walletName={walletName} size={56} />
           </span>
+          <b className="mt-2 font-mono text-base">{shortAddress(address, 6, 6)}</b>
+          <small className="flex items-center gap-1 text-[13px] text-t2">
+            <Icon name="shield" size={14} className="text-pos" />
+            Connected with {walletName ?? "wallet"}
+          </small>
         </div>
-        <MenuItem
-          icon="copy"
-          onClick={async () => {
-            await navigator.clipboard.writeText(address);
-            toast.show("Copied");
-          }}
-        >
-          Copy address
-        </MenuItem>
-        <MenuItem icon={dark ? "sun" : "moon"} onClick={toggle}>
-          {dark ? "Light mode" : "Dark mode"}
-        </MenuItem>
-        <MenuItem icon="logout" danger onClick={signOut}>
-          Disconnect
-        </MenuItem>
+        <div className="grid grid-cols-2 gap-2">
+          <MenuTile
+            icon="copy"
+            onClick={async () => {
+              await navigator.clipboard.writeText(address);
+              toast.show("Copied");
+            }}
+          >
+            Copy address
+          </MenuTile>
+          <MenuTile icon="logout" danger onClick={signOut}>
+            Disconnect
+          </MenuTile>
+        </div>
+        <div className="hidden phone:block">
+          <MenuItem icon={dark ? "sun" : "moon"} onClick={toggle}>
+            {dark ? "Light mode" : "Dark mode"}
+          </MenuItem>
+        </div>
       </div>
     </>
   );
