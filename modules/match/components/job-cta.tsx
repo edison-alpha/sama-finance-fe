@@ -1,0 +1,72 @@
+"use client";
+
+import { motion } from "motion/react";
+import { useRouter } from "next/navigation";
+import { Icon } from "@/components/icons/icon";
+import { Cta, Note } from "@/modules/trade/components/cta";
+import { Spinner } from "@/components/ui/spinner";
+import { jobLabel, statusText } from "@/modules/match/utils/copy";
+import type { MatchRun, Result, RunState } from "@/modules/match/types/match";
+import { cx } from "@/utils/cx";
+import { useMatch } from "@/modules/match/components/match-provider";
+
+export type Job = { run: MatchRun; state: RunState; result: Result | null };
+
+/** The order that is matching or just finished, for one kind of screen, until the person has seen the result. */
+export function useJob(kind: "swap" | "rebalance"): Job | null {
+  const { run, state, result, seen } = useMatch();
+  if (!run || !state || run.spec.kind !== kind) return null;
+  if (result && seen) return null;
+  return { run, state, result };
+}
+
+const SPRING = { type: "spring", stiffness: 140, damping: 24 } as const;
+
+/**
+ * Replaces the call to action while an order is matching: the button itself is the progress bar, so the person
+ * never loses track of the order. Tapping it opens the live view.
+ */
+export function JobCta({ job }: { job: Job }) {
+  const router = useRouter();
+  const { clear, start } = useMatch();
+  const { run, state, result } = job;
+  const done = !!result;
+  const failed = result?.outcome === "failed";
+  const pm = done ? (failed ? 0 : 100) : state.total ? (state.matched / state.total) * 100 : 0;
+  const pj = done ? 0 : state.total ? (state.jupiter / state.total) * 100 : 0;
+  const swap = run.spec.kind === "swap";
+  const label = jobLabel(run, state, result ? { matchedPct: result.matchedPct, failed } : null);
+  const note = done ? (failed ? "Price moved past the guard. Nothing traded" : result.headline) : statusText(run, state.phase);
+
+  return (
+    <>
+      <Cta
+        tone="busy"
+        aria-label={`${label}. Open details`}
+        onClick={() => router.push("/match")}
+        className={cx("cursor-pointer transition-colors duration-300", done && (failed ? "bg-[color-mix(in_srgb,var(--neg)_15%,var(--s1))]! text-neg!" : "bg-[color-mix(in_srgb,var(--pos)_15%,var(--s1))]! text-pos!"))}
+      >
+        <motion.i className="absolute inset-y-0 left-0 bg-[color-mix(in_srgb,var(--ac)_30%,transparent)]" initial={false} animate={{ width: `${pm}%`, opacity: done ? 0 : 1 }} transition={SPRING} />
+        <motion.i className="absolute inset-y-0 bg-[color-mix(in_srgb,var(--ac)_18%,transparent)]" initial={false} animate={{ left: `${pm}%`, width: `${pj}%` }} transition={SPRING} />
+        <span className="relative flex items-center gap-2.5 tabular-nums">
+          {done ? <Icon name={failed ? "alert" : "check"} size={18} /> : <Spinner />}
+          <b className="font-semibold">{label}</b>
+        </span>
+      </Cta>
+      <Note>
+        {note}.{" "}
+        <button type="button" onClick={() => router.push("/match")}>
+          {done ? "View details" : "Watch live"}
+        </button>
+        {done && (
+          <>
+            {" · "}
+            <button type="button" onClick={() => (failed ? start(run.spec, { retry: true }) : clear())}>
+              {failed ? "Try again" : swap ? "New swap" : "Done"}
+            </button>
+          </>
+        )}
+      </Note>
+    </>
+  );
+}

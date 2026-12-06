@@ -1,0 +1,48 @@
+import { money, tokenAmountPrecise } from "@/lib/format";
+import { tokenLabel } from "@/modules/swap/utils/quote";
+import type { IconName } from "@/components/icons/icon";
+import type { Activity } from "@/modules/portfolio/types/portfolio";
+
+/** Short text for a history line in the Overview list. */
+export function brief(a: Activity): { icon: IconName; title: string; status: string; bad: boolean } {
+  if (a.kind === "swap") {
+    return {
+      icon: "swap",
+      title: `${tokenLabel(a.from[0])} → ${tokenLabel(a.to[0])}`,
+      status: a.failed ? "Not sent · price moved" : a.savedUsd > 0 ? `Completed · saved ${money(a.savedUsd)}` : "Completed · filled on Jupiter",
+      bad: !!a.failed,
+    };
+  }
+  if (a.kind === "rebalance") {
+    return { icon: "rebalance", title: "Rebalance to target", status: a.failed ? "Not sent · price moved" : `Completed · ${a.trades} trades`, bad: !!a.failed };
+  }
+  const dep = a.kind === "deposit";
+  return { icon: dep ? "deposit" : "withdraw", title: `${dep ? "Received" : "Sent"} ${tokenLabel(a.symbol ?? "USDC")}`, status: `Completed · ${tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} ${tokenLabel(a.symbol ?? "USDC")}`, bad: false };
+}
+
+/** Title, subtitle and the two right-hand lines of a row in the Activity list. */
+export function describeRow(a: Activity): { title: string; sub: string; primary: string; primaryGood: boolean; secondary: string } {
+  if (a.kind === "swap") {
+    const [from, fromAmt] = a.from;
+    const [to, toAmt] = a.to;
+    const sell = `${tokenAmountPrecise(fromAmt, from)} ${tokenLabel(from)}`;
+    return {
+      title: a.failed ? "Swap failed" : `Swapped ${tokenLabel(from)} for ${tokenLabel(to)}`,
+      sub: a.failed ? "Price moved past the guard. Nothing was traded" : a.matchedPct > 0 ? `${Math.round(a.matchedPct)}% matched in Circle ${a.circleName ?? ""}` : a.returned ? "No match. Returned to your wallet" : "No match. Filled on Jupiter",
+      primary: a.failed ? sell : `+${tokenAmountPrecise(toAmt, to)} ${tokenLabel(to)}`,
+      primaryGood: !a.failed,
+      secondary: a.failed ? "Not sent" : `-${sell}`,
+    };
+  }
+  if (a.kind === "rebalance") {
+    return {
+      title: a.failed ? "Rebalance failed" : `Rebalanced with ${a.trades} trades`,
+      sub: a.failed ? "Price moved past the guard. Nothing was traded" : `${Math.round(a.matchedPct)}% matched in Circles`,
+      primary: money(a.usd),
+      primaryGood: false,
+      secondary: a.failed ? "Not sent" : "traded",
+    };
+  }
+  const dep = a.kind === "deposit";
+  return { title: dep ? "Received" : "Sent", sub: `${dep ? "From" : "To"} ${a.address}`, primary: `${dep ? "+" : "-"}${tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} ${tokenLabel(a.symbol ?? "USDC")}`, primaryGood: dep, secondary: "" };
+}

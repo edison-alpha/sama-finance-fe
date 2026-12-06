@@ -1,0 +1,16 @@
+/** One line of the wallet history. Live mode maps these from `GET /v1/activity`. */
+export type Activity =
+  | { id: string; kind: "swap"; ts: number; from: [symbol: string, amount: number]; to: [symbol: string, amount: number]; matchedPct: number; circleId: string | null; circleName: string | null; savedUsd: number; failed?: boolean; returned?: boolean }
+  | { id: string; kind: "rebalance"; ts: number; trades: number; usd: number; matchedPct: number; savedUsd: number; failed?: boolean }
+  | { id: string; kind: "deposit"; ts: number; amount: number; address: string; symbol?: string }
+  | { id: string; kind: "withdraw"; ts: number; amount: number; address: string; symbol?: string };
+
+export type Balances = Record<string, number>;
+
+/** Target share of each asset, in whole percents. */
+export type Target = Record<string, number>;
+
+/** Assets the target and the rebalance plan cover. */
+export const TARGET_SYMBOLS = ["NVDA", "TSLA", "AAPL", "NFLX", "USDC"] as const;
+
+export const DEFAULT_TARGET: Target = { NVDA: 30, TSLA: 15, AAPL: 25, NFLX: 20, USDC: 10 };

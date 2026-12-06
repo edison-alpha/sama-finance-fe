@@ -1,0 +1,39 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
+import { MatchStore, type MatchSnapshot } from "@/modules/match/utils/store";
+import type { MatchSpec } from "@/modules/match/types/match";
+import { getSettings } from "@/modules/settings/utils/settings";
+import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
+
+type MatchApi = MatchSnapshot & {
+  start: (spec: MatchSpec, opts?: { retry?: boolean }) => void;
+  clear: () => void;
+  markSeen: () => void;
+};
+
+const MatchContext = createContext<MatchStore | null>(null);
+
+/** Holds the one order that is matching, so it keeps running while the person browses other screens. */
+export function MatchProvider({ children }: { children: ReactNode }) {
+  const { settle } = usePortfolio();
+  const [store] = useState(() => new MatchStore((result) => settle(result)));
+  return <MatchContext.Provider value={store}>{children}</MatchContext.Provider>;
+}
+
+export function useMatch(): MatchApi {
+  const router = useRouter();
+  const store = useContext(MatchContext);
+  if (!store) throw new Error("useMatch must be used inside <MatchProvider>");
+  const snap = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+  return {
+    ...snap,
+    start: (spec, opts) => {
+      store.start(spec, opts);
+      if (getSettings().track === "full" && !opts?.retry) router.push("/match");
+    },
+    clear: () => store.clear(),
+    markSeen: () => store.markSeen(),
+  };
+}

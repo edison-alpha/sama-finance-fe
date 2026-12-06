@@ -1,0 +1,95 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss";
+/* Light and dark colour values, switched by `data-theme` (see lib/theme/theme.ts). */
+@import "../styles/tokens.css";
+
+/* Tailwind reads the colours from the variables above, so `bg-s1 text-t2` follow the theme. */
+@theme inline {
+  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --color-bg: var(--bg);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-field: var(--in);
+  --color-bd: var(--bd);
+  --color-cardbd: var(--cardbd);
+  --color-t1: var(--t1);
+  --color-t2: var(--t2);
+  --color-t3: var(--t3);
+  --color-ac: var(--ac);
+  --color-act: var(--acT);
+  --color-acink: var(--acInk);
+  --color-acsoft: var(--acSoft);
+  --color-pos: var(--pos);
+  --color-neg: var(--neg);
+  --color-warn: var(--warn);
+  --color-match: var(--match);
+  --color-matchsoft: var(--matchSoft);
+  --color-agent: var(--agent);
+  --color-agentsoft: var(--agentSoft);
+  --color-jup: var(--jup);
+  --color-hov: var(--hov);
+  --color-scrim: var(--scrim);
+  --shadow-pop: var(--pop);
+}
+
+/* Phone layout, as in the demo: sidebar becomes a drawer and the bottom bar appears. */
+@custom-variant phone (@media (max-width: 760px));
+@custom-variant narrow (@media (max-width: 1100px));
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-sm leading-normal text-t1 antialiased;
+    overflow-x: clip;
+  }
+  *,
+  *::before,
+  *::after {
+    min-width: 0;
+  }
+  button:not(:disabled),
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+  /* Compact scrollbars that stay invisible until the pointer is over the scrollable area. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover {
+    scrollbar-color: color-mix(in srgb, var(--t3) 55%, transparent) transparent;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ac);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+}
+@custom-variant desk (@media (min-width: 761px));
+
+/* Phone: behave like an app. No scrollbars, no sideways drift, no rubber-band glow past the ends. */
+@media (max-width: 760px) {
+  html,
+  body {
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  * {
+    scrollbar-width: none !important;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+    background: transparent;
+    -webkit-appearance: none;
+  }
+}
