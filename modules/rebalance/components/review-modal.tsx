@@ -12,6 +12,8 @@ import { money, tokenAmountPrecise } from "@/lib/format";
 import type { RebalancePlan } from "@/modules/portfolio/utils/plan";
 import { PRICE_GUARD_PCT } from "@/modules/swap/constants/swap";
 import { tokenLabel } from "@/modules/swap/utils/quote";
+import { useSession } from "@/components/wallet/session-context";
+import { useAssets } from "@/modules/assets/components/assets-provider";
 import { submitRebalance } from "@/modules/rebalance/utils/submit-rebalance";
 
 /** Review sheet and wallet prompt for a rebalance. One signature covers every trade. */
@@ -29,12 +31,16 @@ function Body({ plan, signing, setSigning }: { plan: RebalancePlan; signing: boo
   const toast = useToast();
   const match = useMatch();
   const dismiss = useDismiss();
+  const { address, signAndSend } = useSession();
+  const { bySymbol } = useAssets();
+  const [status, setStatus] = useState("");
 
   async function sign() {
     setSigning(true);
     try {
-      await submitRebalance(plan);
-      match.start({ kind: "rebalance", trades: plan.trades, total: plan.total, minAfter: plan.minAfter, prices: Object.fromEntries(plan.trades.map((t) => [t.symbol, priceOf(t.symbol)])) });
+      if (!address) throw new Error("Connect your wallet first.");
+      const placed = await submitRebalance(plan, { address, signAndSend, bySymbol, onStatus: setStatus }, priceOf);
+      match.start({ kind: "rebalance", trades: plan.trades, total: plan.total, minAfter: plan.minAfter, prices: Object.fromEntries(plan.trades.map((t) => [t.symbol, priceOf(t.symbol)])) }, { placed });
       setSigning(false);
       dismiss();
     } catch (e) {
@@ -43,7 +49,7 @@ function Body({ plan, signing, setSigning }: { plan: RebalancePlan; signing: boo
     }
   }
 
-  if (signing) return <WaitState title="Confirm in your wallet…" hint={`Signing ${plan.trades.length} trades once`} />;
+  if (signing) return <WaitState title="Confirm in your wallet…" hint={status || `Placing ${plan.trades.length} trades`} />;
 
   return (
     <>
@@ -62,11 +68,11 @@ function Body({ plan, signing, setSigning }: { plan: RebalancePlan; signing: boo
       <div className="my-3.5">
         <KeyValue label="Total traded">{money(plan.total)}</KeyValue>
         <KeyValue label="Minimum value after">{money(plan.minAfter)}</KeyValue>
-        <KeyValue label="Max wait">5 min, then Jupiter</KeyValue>
+        <KeyValue label="Settles">When the current round closes</KeyValue>
         <KeyValue label="Price guard">Max {PRICE_GUARD_PCT.toFixed(1)}% from the reference price</KeyValue>
       </div>
       <Button variant="primary" wide onClick={sign}>
-        Sign once for {plan.trades.length} trades
+        Sign and rebalance
       </Button>
     </>
   );

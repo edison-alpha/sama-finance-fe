@@ -46,7 +46,7 @@ export default function MatchScreen() {
 
   const swap = run.spec.kind === "swap";
   return (
-    <div className="mx-auto max-w-220 phone:pt-[calc(0.75rem+env(safe-area-inset-top))]">
+    <div className="mx-auto max-w-220 pt-10 pb-10 phone:pt-[calc(0.75rem+env(safe-area-inset-top))]">
       <div className="mb-1 hidden items-center justify-between phone:flex">
         <span className="text-sm font-medium text-t2">{swap ? "Swap" : "Rebalance"} in progress</span>
         <button type="button" aria-label="Keep browsing, I will keep matching" onClick={() => router.back()} className="grid size-10 place-items-center rounded-full bg-s2 text-t1 transition active:scale-95">

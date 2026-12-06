@@ -11,6 +11,6 @@ export type Balances = Record<string, number>;
 export type Target = Record<string, number>;
 
 /** Assets the target and the rebalance plan cover. */
-export const TARGET_SYMBOLS = ["NVDA", "TSLA", "AAPL", "NFLX", "USDC"] as const;
+export const TARGET_SYMBOLS = ["NVDAX", "TSLAX", "AAPLX", "MSFTX", "USDC"] as const;
 
-export const DEFAULT_TARGET: Target = { NVDA: 30, TSLA: 15, AAPL: 25, NFLX: 20, USDC: 10 };
+export const DEFAULT_TARGET: Target = { NVDAX: 30, TSLAX: 15, AAPLX: 25, MSFTX: 20, USDC: 10 };

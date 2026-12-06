@@ -39,7 +39,7 @@ export default function OverviewScreen() {
       <div className="self-center narrow:mt-6">
         <QuickActions />
       </div>
-      <hr className="col-span-full my-5 border-0 border-t border-bd" />
+      <hr className="col-span-full mt-0 mb-5 border-0 border-t border-bd narrow:mt-5" />
       {lines.length === 0 ? (
         <section>
           <h2 className="text-lg font-semibold">Your assets</h2>

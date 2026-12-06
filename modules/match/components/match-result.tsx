@@ -138,7 +138,7 @@ function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
               <span className={cx("flex size-8 items-center justify-center rounded-full text-xs font-bold", f.agent ? "bg-agentsoft text-agent" : "bg-s2")}>{f.agent ? <Icon name="robot" size={16} /> : f.wallet.slice(0, 2)}</span>
               <b className="flex-1 font-semibold">
                 {f.wallet}
-                {f.agent ? " · AI agent" : ""}
+                
               </b>
               <span className="tabular-nums">
                 {tokenAmount(f.units)} {tokenLabel(result.from)}

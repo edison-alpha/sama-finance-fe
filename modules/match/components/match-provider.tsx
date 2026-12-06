@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MatchStore, type MatchSnapshot } from "@/modules/match/utils/store";
 import type { MatchSpec } from "@/modules/match/types/match";
+import type { PlacedOrder } from "@/modules/order/utils/place";
 import { getSettings } from "@/modules/settings/utils/settings";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 
 type MatchApi = MatchSnapshot & {
-  start: (spec: MatchSpec, opts?: { retry?: boolean }) => void;
+  start: (spec: MatchSpec, opts?: { placed?: PlacedOrder[]; retry?: boolean }) => void;
   clear: () => void;
   markSeen: () => void;
 };
@@ -30,7 +31,7 @@ export function useMatch(): MatchApi {
   return {
     ...snap,
     start: (spec, opts) => {
-      store.start(spec, opts);
+      store.start(spec, { placed: opts?.placed });
       if (getSettings().track === "full" && !opts?.retry) router.push("/match");
     },
     clear: () => store.clear(),

@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/icons/icon";
 import { NAV } from "@/lib/nav";
-import { CIRCLES } from "@/modules/circles/constants/circles";
+import type { Circle } from "@/modules/circles/types/circles";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 
 export type AppHit = { key: string; kind: "Stock" | "Circle" | "Page"; title: string; detail: string; href: string; symbols?: string[]; icon?: IconName };
@@ -8,7 +8,7 @@ export type AppHit = { key: string; kind: "Stock" | "Circle" | "Page"; title: st
 const PAGES: AppHit[] = [...NAV.flatMap((s) => s.items), { label: "Swap", href: "/swap", icon: "swap" as IconName }].map((i) => ({ key: `page-${i.href}`, kind: "Page", title: i.label, detail: "Page", href: i.href, icon: i.icon }));
 
 /** Stocks, Circles and pages that match the query, best first. At most eight. */
-export function searchApp(query: string, stocksList: Array<{ symbol: string; name: string }>): AppHit[] {
+export function searchApp(query: string, stocksList: Array<{ symbol: string; name: string }>, CIRCLES: Circle[] = []): AppHit[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const symbol = q.replace(/x$/, "");

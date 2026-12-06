@@ -1,6 +1,13 @@
 "use client";
 
+import { useMemo } from "react";
 import { clockTime, money } from "@/lib/format";
+import { useRange } from "@/modules/charts/hooks/useRange";
+import { HistoryChart, RangeSwitch } from "@/modules/charts/components/history-chart";
+import { portfolioSeries } from "@/modules/charts/utils/series";
+import { useFetchActivity, useFetchChart } from "@/modules/indexer/hooks/useIndexer";
+import { useSession } from "@/components/wallet/session-context";
+import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { setSetting, useMasked, useSettings } from "@/modules/settings/utils/settings";
 
 /** Eye button that hides or shows every balance (the same switch as Settings > Hide balances). */
@@ -20,12 +27,22 @@ function EyeToggle() {
 /** Portfolio value, the change over the chosen range and the chart. */
 export function ValueHero({ total, now }: { total: number; now: number }) {
   const mask = useMasked();
+  const { balances } = usePortfolio();
+  const { address } = useSession();
+  const legs = useFetchActivity(address).data ?? [];
+  const [range, setRange] = useRange();
+  const held = Object.keys(balances).filter((s) => balances[s]! > 0).slice(0, 14);
+  const chartQ = useFetchChart(held, range);
+  const series = chartQ.data?.series;
+  const points = useMemo(() => (series ? portfolioSeries(series, balances, legs) : []), [series, balances, legs]);
+  const first = points[0]?.v ?? 0, last = points[points.length - 1]?.v ?? 0;
+  const change = points.length > 1 && first > 0 ? ((last - first) / first) * 100 : null;
   const text = money(total);
   const dot = text.lastIndexOf(".");
   const hidden = mask(text) !== text;
 
   return (
-    <section className="phone:relative phone:flex phone:flex-col phone:items-center phone:text-center">
+    <section className="flex flex-col phone:relative phone:items-center phone:text-center">
       <div className="flex items-center gap-1 text-sm text-t2 phone:h-9 phone:justify-center">
         Portfolio value
         <EyeToggle />
@@ -34,7 +51,24 @@ export function ValueHero({ total, now }: { total: number; now: number }) {
         {hidden ? mask(text) : text.slice(0, dot)}
         {!hidden && <span className="text-t3">{text.slice(dot)}</span>}
       </div>
-      <div className="mt-2 text-xs text-t3">Prices from CoinGecko · {clockTime(now)}. History appears once the indexer serves it.</div>
+      <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-2 text-xs text-t3">
+       <div className="flex items-center gap-2">
+        {change != null && !hidden && <b className={change >= 0 ? "text-pos" : "text-neg"}>{change >= 0 ? "+" : ""}{change.toFixed(2)}% {range === "1" ? "today" : range === "7" ? "this week" : "this month"}</b>}
+        <span>Prices from CoinGecko · {clockTime(now)}</span>
+       </div>
+       <RangeSwitch range={range} onRange={setRange} />
+      </div>
+      <HistoryChart
+        className="mt-5 w-full text-left"
+        fill
+        points={hidden ? [] : points}
+        range={range}
+        onRange={setRange}
+        bare
+        format={(v) => money(v)}
+        label="Portfolio value"
+        empty={hidden ? "Balances are hidden." : total > 0 ? "Loading the price history…" : "Claim test tokens or deposit to see your balance history."}
+      />
     </section>
   );
 }

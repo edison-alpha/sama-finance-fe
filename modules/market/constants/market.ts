@@ -1,7 +1,5 @@
 import type { MarketTab, StockRange } from "../types/market";
 
-/** Tickers in the "Trending in SAMA" carousel, in order. */
-export const TRENDING = ["NVDA", "TSLA", "NFLX", "PLTR", "COIN", "MSTR", "AAPL", "HOOD", "META", "AMD", "GOOGL", "MSFT"];
 
 export const MARKET_TABS: Array<{ value: MarketTab; label: string }> = [
   { value: "traded", label: "Most traded" },

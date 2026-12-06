@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
+import { useFetchActivity } from "@/modules/indexer/hooks/useIndexer";
 import { PORTFOLIO_QUERY_KEY, useFetchWalletBalances } from "@/modules/portfolio/hooks/useFetchWalletBalances";
 import { DEFAULT_TARGET, type Activity, type Balances, type Target } from "@/modules/portfolio/types/portfolio";
 
@@ -31,6 +32,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const { byMint, priceOf } = useAssets();
   const queryClient = useQueryClient();
   const balancesQuery = useFetchWalletBalances(address);
+  const activityQuery = useFetchActivity(address);
   const [target, setTarget] = useState<Target>(DEFAULT_TARGET);
 
   const balances = useMemo<Balances>(() => {
@@ -42,12 +44,28 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     return out;
   }, [balancesQuery.data, byMint]);
 
+  const activities = useMemo<Activity[]>(
+    () =>
+      (activityQuery.data ?? []).map((a) => ({
+        id: a.id,
+        kind: "swap" as const,
+        ts: a.ts,
+        from: [a.sell_symbol, a.give_ui] as [string, number],
+        to: [a.buy_symbol, a.receive_ui] as [string, number],
+        matchedPct: 100,
+        circleId: a.circle,
+        circleName: `${a.sell_symbol} · ${a.buy_symbol}`,
+        savedUsd: 0,
+      })),
+    [activityQuery.data],
+  );
+
   const refresh = useCallback(() => void queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY.BALANCES] }), [queryClient]);
 
   const value = useMemo<PortfolioApi>(() => {
     const totalUsd = Object.entries(balances).reduce((s, [sym, amt]) => s + amt * priceOf(sym), 0);
-    return { balances, activities: [], target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, refresh, isLoading: !!address && balancesQuery.isPending, totalUsd };
-  }, [balances, target, priceOf, refresh, address, balancesQuery.isPending]);
+    return { balances, activities, target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, refresh, isLoading: !!address && balancesQuery.isPending, totalUsd };
+  }, [balances, activities, target, priceOf, refresh, address, balancesQuery.isPending]);
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 }

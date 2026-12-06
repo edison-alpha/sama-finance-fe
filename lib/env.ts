@@ -11,4 +11,5 @@ export const env = {
 } as const;
 
 /** WebSocket endpoint derived from the HTTP RPC URL. */
-export const rpcWsUrl = (): string => env.rpcUrl.replace(/^http/, "ws");
+/** The HTTP RPC may be SAMA's own proxy, which has no WebSocket side, so the subscription endpoint can be set apart (`NEXT_PUBLIC_RPC_WS_URL`). */
+export const rpcWsUrl = (): string => process.env.NEXT_PUBLIC_RPC_WS_URL || (env.rpcUrl.includes("/v1/bot/rpc") ? "wss://api.devnet.solana.com" : env.rpcUrl.replace(/^http/, "ws"));

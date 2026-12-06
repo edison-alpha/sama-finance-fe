@@ -9,7 +9,7 @@ import { OpeningSoon } from "./components/opening-soon";
 import { CircleList } from "./components/circle-list";
 import { CirclesStats } from "./components/circles-stats";
 import { CirclesToolbar } from "./components/circles-toolbar";
-import { CIRCLES } from "./constants/circles";
+import { useCircles } from "./hooks/useCircles";
 import type { CircleSort, CircleTab, CircleView } from "./types/circles";
 import { filterCircles, sortCircles, totals } from "./utils/circles";
 
@@ -20,7 +20,8 @@ export default function CirclesPage() {
   const [sort, setSort] = useState<CircleSort>("matched");
   const [view, setView] = useState<CircleView>("list");
 
-  const list = useMemo(() => sortCircles(filterCircles(CIRCLES, tab), sort), [tab, sort]);
+  const { circles: CIRCLES } = useCircles();
+  const list = useMemo(() => sortCircles(filterCircles(CIRCLES, tab), sort), [CIRCLES, tab, sort]);
   const { matched, swaps } = totals(CIRCLES);
 
   return (
@@ -41,7 +42,7 @@ export default function CirclesPage() {
           </Link>
         </div>
       </div>
-      <CirclesStats matched={matched} swaps={swaps} circles={CIRCLES.length} savedPct={0.31} />
+      <CirclesStats matched={matched} swaps={swaps} circles={CIRCLES.length} />
       <div className="my-4">
         <OpeningSoon circles={[]} />
       </div>

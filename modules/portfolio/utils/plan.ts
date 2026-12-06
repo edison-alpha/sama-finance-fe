@@ -126,7 +126,7 @@ export function rebalanceInfo(plan: RebalancePlan, statsOf: (a: string, b: strin
 
 /** Preset targets offered on the Target screen. */
 export const TARGET_PRESETS: Array<{ label: string; target: Target }> = [
-  { label: "SAMA suggested", target: { NVDA: 30, TSLA: 15, AAPL: 25, NFLX: 20, USDC: 10 } },
-  { label: "Stocks only 40/30/30", target: { NVDA: 40, AAPL: 30, TSLA: 30, NFLX: 0, USDC: 0 } },
-  { label: "Equal", target: { NVDA: 20, AAPL: 20, TSLA: 20, NFLX: 20, USDC: 20 } },
+  { label: "SAMA suggested", target: { NVDAX: 30, TSLAX: 15, AAPLX: 25, MSFTX: 20, USDC: 10 } },
+  { label: "Stocks only 40/30/30", target: { NVDAX: 40, AAPLX: 30, TSLAX: 30, MSFTX: 0, USDC: 0 } },
+  { label: "Equal", target: { NVDAX: 20, AAPLX: 20, TSLAX: 20, MSFTX: 20, USDC: 20 } },
 ];

@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useSession } from "@/components/wallet/session-context";
 import { editableAmount, money, shortAddress, tokenAmountPrecise } from "@/lib/format";
-import { ASSETS } from "@/modules/market/constants/assets";
+import { useAssets } from "@/modules/assets/components/assets-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { sanitizeAmount } from "@/modules/swap/components/amount-box";
 import { TokenPicker } from "@/modules/swap/components/token-picker";
@@ -17,6 +17,7 @@ import { tokenLabel } from "@/modules/swap/utils/quote";
 import { ReviewModal } from "@/modules/transfer/components/review-modal";
 import { NETWORK_FEE_USD } from "@/modules/transfer/constants/transfer";
 import type { TransferMode } from "@/modules/transfer/types/transfer";
+import { SOL_RESERVE } from "@/modules/transfer/utils/build";
 import { isSolanaAddress } from "@/modules/transfer/utils/address";
 import { cx } from "@/utils/cx";
 
@@ -29,7 +30,8 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
   const { address: own, ready, signIn } = useSession();
   const { balanceOf, priceOf, activities } = usePortfolio();
 
-  const held = ASSETS.filter((a) => balanceOf(a.symbol) > 0);
+  const { assets } = useAssets();
+  const held = assets.filter((a) => balanceOf(a.symbol) > 0);
   const [to, setTo] = useState("");
   const [symbol, setSymbol] = useState(held[0]?.symbol ?? "USDC");
   const [amount, setAmount] = useState("");
@@ -53,7 +55,7 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
   const recents = [...new Set(activities.flatMap((a) => (a.kind === "withdraw" && isSolanaAddress(a.address) ? [a.address] : [])))].slice(0, 3);
 
   const addressError = recipient === "" ? "" : recipient === own ? "That is your own wallet." : !isSolanaAddress(recipient) ? "Enter a valid Solana address." : "";
-  const problem = recipient === "" || addressError ? "Enter an address" : value <= 0 ? "Enter an amount" : value > balance ? "Not enough balance" : "";
+  const problem = recipient === "" || addressError ? "Enter an address" : value <= 0 ? "Enter an amount" : value > balance ? "Not enough balance" : symbol === "SOL" && value > balance - SOL_RESERVE ? "Keep a little SOL for fees" : "";
 
   async function paste() {
     try {
@@ -120,7 +122,7 @@ export function TransferForm({ mode = "send" }: { mode?: TransferMode }) {
           className={cx("w-full bg-transparent text-center text-[44px] leading-[1.1] font-semibold tracking-[-.02em] tabular-nums outline-none placeholder:text-t3/55", value > balance ? "text-neg" : "text-t1")}
         />
         <div className="mt-1 text-sm text-t2">≈ {money(usd)}</div>
-        <button type="button" onClick={() => setAmount(editableAmount(balance))} className="mt-3 rounded-full bg-s2 px-4 py-1.5 text-sm font-medium transition active:scale-95">
+        <button type="button" onClick={() => setAmount(editableAmount(symbol === "SOL" ? Math.max(0, balance - SOL_RESERVE) : balance))} className="mt-3 rounded-full bg-s2 px-4 py-1.5 text-sm font-medium transition active:scale-95">
           Max
         </button>
       </div>

@@ -13,31 +13,44 @@ import { tokenLabel } from "@/modules/swap/utils/quote";
 import { CircleBadge } from "../components/circle-badge";
 import { ClosedMatches } from "../components/closed-matches";
 import { HowMatchingWorks } from "../components/how-matching-works";
-import { SealedOrders } from "../components/sealed-orders";
-import { CIRCLE_BY_ID } from "../constants/circles";
-import { closedMatches, sealedOrders } from "../utils/circles";
+import { useFetchCircle, useFetchChart } from "@/modules/indexer/hooks/useIndexer";
+import { HistoryChart, RangeSwitch } from "@/modules/charts/components/history-chart";
+import { useRange } from "@/modules/charts/hooks/useRange";
+import { ratioSeries } from "@/modules/charts/utils/series";
+import { compactAmount } from "@/lib/format";
+import { toCircle } from "../hooks/useCircles";
+import type { ClosedMatch } from "../types/circles";
+import { shortAddress } from "@/lib/format";
 
 /** The `/circles/[id]` screen: figures, sealed orders in this round, recent matches and how matching works. */
 export default function CirclePage({ id }: { id: string }) {
-  const circle = CIRCLE_BY_ID[id.toLowerCase()];
-  const now = useMemo(() => Date.now(), []);
+  const q = useFetchCircle(id.toLowerCase());
+  const now = useMemo(() => Date.now(), [q.data]);
+  const detail = q.data;
+  const [range, setRange] = useRange();
+  const chartQ = useFetchChart(id ? id.toUpperCase().split("-") : [], range);
+  const chartSeries = chartQ.data?.series ?? {};
 
-  if (!circle) {
+  const circle = detail ? toCircle(detail, now) : null;
+
+  if (q.isPending) return null;
+  if (!circle || !detail) {
     return (
       <Card className="mx-auto my-10 max-w-130">
         <EmptyState icon="circles" title="Circle not found" action={<Link href="/circles" className={buttonClass({})}>Back to Circles</Link>}>
-          There is no Circle with that id.
+          No swaps have settled between these tokens on devnet yet.
         </EmptyState>
       </Card>
     );
   }
 
   const name = `${tokenLabel(circle.a)} ↔ ${tokenLabel(circle.b)}`;
+  const matches: ClosedMatch[] = detail.matches.map((m, i) => ({ id: m.sig + i, title: `${tokenLabel(m.sell.replace(/x$/i, "").toUpperCase())} sold, ${money(m.usd, 2)}`, detail: `round ${m.round} · ${shortAddress(m.owner, 4, 4)}`, at: m.ts }));
   const stats: Array<[string, string]> = [
     ["Matched 24h", money(circle.matchedUsd, 0)],
-    ["Swaps matched", String(circle.swaps)],
-    ["Average saved", `${circle.savedPct.toFixed(2)}%`],
-    ["Typical wait", waitText(circle.status === "busy" ? 105 : circle.status === "steady" ? 165 : 240)],
+    ["Matched all time", money(detail.volume_usd, 0)],
+    ["Rings settled", String(detail.rings)],
+    ["Wallets", String(detail.people)],
   ];
 
   return (
@@ -56,7 +69,7 @@ export default function CirclePage({ id }: { id: string }) {
             {name}
             <CircleBadge status={circle.status} />
           </h1>
-          <p className="mt-1 text-sm text-t2">{circle.people} people swapped here in the last 24 hours. Their orders are matched together when each round closes.</p>
+          <p className="mt-1 text-sm text-t2">{detail.people} wallets have settled here, {detail.rings} rings so far. Orders are matched together when each round closes.</p>
         </div>
         <Link href={`/swap?from=${circle.a}&to=${circle.b}`} className={cx(buttonClass({ variant: "primary" }), "phone:w-full")}>
           <Icon name="swap" size={18} />
@@ -71,10 +84,19 @@ export default function CirclePage({ id }: { id: string }) {
           </div>
         ))}
       </Card>
+      <Card className="mb-4">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="mb-1 text-lg font-semibold">Rate history</h2>
+            <p className="text-[13px] text-t2">1 {tokenLabel(circle.a)} in {tokenLabel(circle.b)} from CoinGecko market prices; SAMA settles at the reference price.</p>
+          </div>
+          <RangeSwitch range={range} onRange={setRange} />
+        </div>
+        <HistoryChart bare points={ratioSeries(chartSeries, circle.a, circle.b)} range={range} onRange={setRange} format={compactAmount} label={`${circle.a} in ${circle.b}`} empty={chartQ.isPending ? "Loading the price history…" : "CoinGecko has no price history for this pair yet."} note={chartQ.data?.thin?.length ? "Thinly traded right now: this shows the latest prices available, not a full range." : undefined} />
+      </Card>
       <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-4 max-[900px]:grid-cols-1">
         <div className="flex flex-col gap-4">
-          <SealedOrders a={circle.a} b={circle.b} orders={sealedOrders(circle)} />
-          <ClosedMatches matches={closedMatches(circle, now)} />
+          <ClosedMatches matches={matches} />
         </div>
         <HowMatchingWorks />
       </div>

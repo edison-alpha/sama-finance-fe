@@ -6,12 +6,14 @@ import { TokenLogo } from "@/components/token/token-logo";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { circlesWith } from "@/modules/circles/constants/circles";
+import { useCircles } from "@/modules/circles/hooks/useCircles";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { StockAbout } from "../components/stock-about";
 import { StockChart } from "../components/stock-chart";
+import { StockFundamentals } from "../components/stock-fundamentals";
+import { StockNews } from "../components/stock-news";
 import { StockCircles, StockStats } from "../components/stock-side";
 import { cx } from "@/utils/cx";
 
@@ -19,6 +21,7 @@ import { cx } from "@/utils/cx";
 export default function StockPage({ symbol }: { symbol: string }) {
   const { balanceOf } = usePortfolio();
   const { bySymbol, isLoading } = useAssets();
+  const { circles: allCircles } = useCircles();
   const found = bySymbol[symbol.toUpperCase()];
   const stock = found && found.kind === "stock" ? { ...found, spark: [] as number[] } : undefined;
 
@@ -35,7 +38,7 @@ export default function StockPage({ symbol }: { symbol: string }) {
   }
 
   const held = balanceOf(stock.symbol);
-  const circles = circlesWith(stock.symbol);
+  const circles = allCircles.filter((c) => c.a === stock.symbol || c.b === stock.symbol).slice(0, 8);
 
   return (
     <div className="mx-auto w-full max-w-300">
@@ -65,6 +68,8 @@ export default function StockPage({ symbol }: { symbol: string }) {
         <div className="flex flex-col gap-4">
           <StockChart stock={stock} />
           <StockAbout stock={stock} circles={circles} />
+          <StockFundamentals symbol={stock.symbol} />
+          <StockNews symbol={stock.symbol} />
         </div>
         <div className="flex flex-col gap-4">
           <StockStats stock={stock} held={held} />

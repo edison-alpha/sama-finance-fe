@@ -1,0 +1,51 @@
+import { onGet } from "@/services/api";
+import type { LiveAsset } from "@/modules/assets/types/asset";
+import { buildOrderTx, confirm } from "./build";
+import { getWindow, postUserOrder } from "./bot-api";
+
+export type PlaceDeps = {
+  address: string;
+  signAndSend: (tx: Uint8Array) => Promise<string>;
+  bySymbol: Record<string, LiveAsset>;
+  onStatus?: (text: string) => void;
+};
+
+export type PlacedOrder = { order: string; signature: string; round: number; closesAtSec: number; from: string; to: string; amount: number; minReceive: number; receiveAtoms: string; toDecimals: number };
+
+let programId: string | null = null;
+async function getProgramId(): Promise<string> {
+  if (!programId) programId = (await onGet<{ program_id: string }>("/config")).data.program_id;
+  return programId;
+}
+
+/** Waits for an open round with at least 14 s left, so the order, the counter side and the seal all fit inside it. */
+async function openRound(deps: PlaceDeps): Promise<number> {
+  const t0 = Date.now();
+  for (;;) {
+    const w = await getWindow();
+    if (w.paused) throw new Error("SAMA is paused right now.");
+    if (w.open && w.closes_in_s >= 14 && w.batch_no != null) return w.batch_no;
+    if (Date.now() - t0 > 120_000) throw new Error("No round opened in time. Try again.");
+    deps.onStatus?.(w.phase === "open" ? "Waiting for the next round…" : "Round is settling. Next one opens shortly…");
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+}
+
+/** Places one real order on the SAMA program: wait for a round, one wallet signature, confirm, then hand the sealed details to the matcher. */
+export async function placeOrder(deps: PlaceDeps, o: { from: string; to: string; amount: number; minReceive: number }): Promise<PlacedOrder> {
+  const sell = deps.bySymbol[o.from], buy = deps.bySymbol[o.to];
+  if (!sell || !buy) throw new Error("Unknown token.");
+  const w0 = await getWindow();
+  if (!w0.tradable.includes(sell.symbol) || !buy.symbol || !w0.tradable.includes(buy.symbol)) throw new Error(`${!w0.tradable.includes(sell.symbol) ? sell.label : buy.label} is not enabled for trading yet.`);
+  const [pid, round] = await Promise.all([getProgramId(), openRound(deps)]);
+  deps.onStatus?.("Confirm in your wallet…");
+  const built = await buildOrderTx({
+    programId: pid, owner: deps.address, sell, buy, sellAmount: o.amount, minReceive: o.minReceive, batchNo: round, expiresAtSec: Math.floor(Date.now() / 1000) + 1800,
+  });
+  const signature = await deps.signAndSend(built.tx);
+  deps.onStatus?.("Order sent. Confirming on Solana…");
+  await confirm(signature);
+  deps.onStatus?.("Matching your order…");
+  const reply = await postUserOrder({ owner: deps.address, order: built.order, nonce: String(built.nonce), sell_mint: sell.mint, buy_mint: buy.mint, sell_amount: String(built.sellAtoms), min_receive: String(built.minReceiveAtoms), salt: built.salt });
+  return { order: built.order, signature, round: reply.round, closesAtSec: reply.closes_at, from: o.from, to: o.to, amount: o.amount, minReceive: o.minReceive, receiveAtoms: reply.counter_receive, toDecimals: buy.decimals };
+}

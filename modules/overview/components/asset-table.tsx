@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icons/icon";
 import { TokenLogo } from "@/components/token/token-logo";
 import { money, nf } from "@/lib/format";
-import { ASSET_BY_SYMBOL } from "@/modules/market/constants/assets";
+import { useAssets } from "@/modules/assets/components/assets-provider";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { useMasked } from "@/modules/settings/utils/settings";
 import { cx } from "@/utils/cx";
@@ -17,6 +17,7 @@ const HIDE = "max-[760px]:hidden";
 /** Holdings with value and share, next to the target share. Each row opens the stock, or Swap for USDC. */
 export function AssetTable({ lines, total }: { lines: AssetLine[]; total: number }) {
   const mask = useMasked();
+  const { bySymbol } = useAssets();
   return (
     <section>
       <div className="flex items-end justify-between gap-3">
@@ -52,7 +53,7 @@ export function AssetTable({ lines, total }: { lines: AssetLine[]; total: number
                 <TokenLogo symbol={l.symbol} size={32} />
                 <span className="flex flex-col leading-tight">
                   <b className="font-semibold">{tokenLabel(l.symbol)}</b>
-                  <small className="text-[13px] text-t2">{ASSET_BY_SYMBOL[l.symbol]?.name}</small>
+                  <small className="text-[13px] text-t2">{bySymbol[l.symbol]?.name}</small>
                 </span>
               </span>
               <span role="cell" className={cx("text-right", HIDE)}>

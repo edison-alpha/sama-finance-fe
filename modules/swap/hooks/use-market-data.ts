@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useAssets } from "@/modules/assets/components/assets-provider";
+import { useRoundWindow } from "@/modules/order/hooks/useRoundWindow";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import type { OpeningCircle, RecentMatch } from "@/modules/market/constants/pairs";
 import type { Asset, PairStats } from "@/modules/swap/types/swap";
@@ -23,5 +24,7 @@ const NO_STATS: PairStats = { status: "none", people: 0, agents: 0, matched24h: 
 export function useMarketData(): MarketData | null {
   const { assets, bySymbol } = useAssets();
   const { balanceOf } = usePortfolio();
-  return useMemo(() => (assets.length === 0 ? null : { assets, bySymbol, balance: balanceOf, pairStats: () => NO_STATS, recentMatches: () => [], openingSoon: [] }), [assets, bySymbol, balanceOf]);
+  const tradable = useRoundWindow().data?.tradable;
+  const listed = useMemo(() => (tradable ? assets.filter((a) => tradable.includes(a.symbol)) : assets.filter((a) => a.tradable)), [assets, tradable]);
+  return useMemo(() => (assets.length === 0 ? null : { assets: listed, bySymbol, balance: balanceOf, pairStats: () => NO_STATS, recentMatches: () => [], openingSoon: [] }), [assets, listed, bySymbol, balanceOf]);
 }

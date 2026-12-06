@@ -46,7 +46,7 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
   const chipStyle = narrow ? { width: chipW } : undefined;
   const chipY = (k: number) => cy + (k - (count - 1) / 2) * gap;
 
-  const landedCount = leg.landings.filter((l) => t >= l.at && !(phase === "failed" && l.at > run.failAt)).length;
+  const landedCount = leg.landings.filter((l) => !l.pending && t >= l.at && !(phase === "failed" && l.at > run.failAt)).length;
   const coreColor = phase === "failed" ? "var(--neg)" : phase === "settle" || phase === "done" ? "var(--pos)" : "var(--match)";
 
   const path = (k: number) => `M${startX} ${cy}C${startX + (chipX - startX) * 0.45} ${cy} ${chipX - (chipX - startX) * 0.4} ${chipY(k)} ${chipX} ${chipY(k)}`;
@@ -92,7 +92,7 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
 
           {leg.landings.map((l, k) => {
             const visible = phase === "failed" && t < l.at - LEAD ? false : t >= l.at - LEAD;
-            const landed = t >= l.at && !(phase === "failed" && l.at > run.failAt);
+            const landed = !l.pending && t >= l.at && !(phase === "failed" && l.at > run.failAt);
             const stopped = phase === "failed" && !landed;
             return (
               <motion.div
@@ -107,9 +107,9 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
                 <span>
                   <b className="block text-[15px] font-medium phone:text-sm">
                     {l.wallet}
-                    {l.agent ? " · AI agent" : ""}
+                    
                   </b>
-                  <small className={cx("block text-[13px] phone:text-xs", stopped ? "text-neg" : "text-match")}>{landed ? `${tokenAmount(l.units)} ${tokenLabel(spec.from)} matched` : stopped ? "Stopped by price guard" : `Matching ${tokenAmount(l.units)} ${tokenLabel(spec.from)}`}</small>
+                  <small className={cx("block text-[13px] phone:text-xs", stopped ? "text-neg" : "text-match")}>{landed ? `${tokenAmount(l.units)} ${tokenLabel(spec.from)} matched` : stopped ? "Stopped by price guard" : l.pending ? "Order in this round" : `Matching ${tokenAmount(l.units)} ${tokenLabel(spec.from)}`}</small>
                 </span>
                 <span className={cx("ml-1.5 flex", stopped ? "text-neg" : "text-match")}>
                   <Icon name={landed ? "check" : stopped ? "alert" : "loading"} size={18} spin={!landed && !stopped} />
