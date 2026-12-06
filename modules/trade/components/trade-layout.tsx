@@ -19,16 +19,16 @@ export const OrderPane = ({ className, ...rest }: ComponentProps<"section">) => 
 /** Logos, a title with a badge, one line of explanation and an optional action on the right. */
 export function TitleRow({ symbols, title, badge, children, action }: { symbols: string[]; title: ReactNode; badge?: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-center gap-3 max-[600px]:flex-wrap">
+    <div className="mb-4 flex items-center gap-3 phone:flex-wrap">
       <TokenStack symbols={symbols} />
-      <div className="flex-1">
+      <div className="min-w-0 flex-1 phone:order-last phone:basis-full">
         <h1 className="flex flex-wrap items-center gap-2 text-[19px] leading-[1.3] font-semibold">
           <span>{title}</span>
           {badge}
         </h1>
         {children && <p className="mt-0.5 text-[13px] text-t2">{children}</p>}
       </div>
-      {action}
+      {action && <div className="phone:ml-auto">{action}</div>}
     </div>
   );
 }

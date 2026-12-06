@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/icons/icon";
-import { Segmented } from "@/components/ui/segmented";
+import { ResponsiveSegmented } from "@/components/ui/sheet-select";
 import { cx } from "@/utils/cx";
 import { MARKET_TABS } from "../constants/market";
 import type { MarketTab, MarketView } from "../types/market";
@@ -15,7 +15,7 @@ const VIEWS: Array<{ value: MarketView; label: string; icon: "activity" | "portf
 export function MarketToolbar({ query, onQuery, tab, onTab, view, onView }: { query: string; onQuery: (q: string) => void; tab: MarketTab; onTab: (t: MarketTab) => void; view: MarketView; onView: (v: MarketView) => void }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
-      <Segmented label="Show" value={tab} onChange={onTab} options={MARKET_TABS} className="max-w-full overflow-x-auto" />
+      <ResponsiveSegmented label="Show" value={tab} onChange={onTab} options={MARKET_TABS} className="max-w-full overflow-x-auto" />
       <label className="ml-auto flex h-10 min-w-48 items-center gap-2 rounded-xl bg-field px-3 text-t3 focus-within:ring-2 focus-within:ring-ac max-[600px]:order-last max-[600px]:w-full">
         <Icon name="search" size={16} />
         <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search stocks" aria-label="Search stocks" className="w-full bg-transparent text-sm text-t1 outline-none placeholder:text-t3" />

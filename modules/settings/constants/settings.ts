@@ -1,5 +1,5 @@
 import type { Theme } from "@/lib/theme/theme";
-import type { Currency, DemoOutcome, Settings, Slippage, TrackMode } from "../types/settings";
+import type { Settings, Slippage, TrackMode } from "../types/settings";
 
 export const SETTINGS_KEY = "sama.settings";
 
@@ -13,11 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   nRebal: true,
   nAgent: true,
   nPrice: false,
-  cur: "USD",
   hide: false,
-  demo: "random",
-  empty: false,
-  privacy: false,
 };
 
 export const THEME_OPTIONS: Array<{ value: Theme; label: string }> = [
@@ -42,20 +38,6 @@ export const WAIT_OPTIONS: Array<{ value: "1" | "3" | "5"; label: string }> = [
 export const TRACK_OPTIONS: Array<{ value: TrackMode; label: string }> = [
   { value: "button", label: "Show in the button" },
   { value: "full", label: "Open details" },
-];
-
-export const CURRENCY_OPTIONS: Array<{ value: Currency; label: string }> = [
-  { value: "USD", label: "USD" },
-  { value: "IDR", label: "IDR" },
-  { value: "EUR", label: "EUR" },
-];
-
-export const OUTCOME_OPTIONS: Array<{ value: DemoOutcome; label: string }> = [
-  { value: "random", label: "Random" },
-  { value: "full", label: "Full" },
-  { value: "partial", label: "Partly" },
-  { value: "none", label: "No match" },
-  { value: "failed", label: "Failed" },
 ];
 
 export const NOTIFICATION_ROWS: Array<{ key: "nSwap" | "nPartial" | "nRebal" | "nAgent" | "nPrice"; label: string; hint?: string }> = [

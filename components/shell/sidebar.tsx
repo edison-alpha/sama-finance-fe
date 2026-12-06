@@ -29,9 +29,9 @@ function Tip({ children }: { children: string }) {
   );
 }
 
-function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate: () => void }) {
+function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
-    <Link href={item.href} className={itemClass} aria-current={active ? "page" : undefined} onClick={onNavigate}>
+    <Link href={item.href} className={itemClass} aria-current={active ? "page" : undefined}>
       <Icon name={item.icon} />
       <span className="desk:group-data-[collapsed]/app:hidden">{item.label}</span>
       <Tip>{item.tip ?? item.label}</Tip>
@@ -40,23 +40,27 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
 }
 
 /** Left rail: brand, navigation sections, docs and help. Collapses to icons on desktop, slides in as a drawer on phones. */
-export function Sidebar({ collapsed, onToggleCollapsed, onNavigate }: { collapsed: boolean; onToggleCollapsed: () => void; onNavigate: () => void }) {
+export function Sidebar({ collapsed, onToggleCollapsed }: { collapsed: boolean; onToggleCollapsed: () => void }) {
   const pathname = usePathname();
   return (
     <aside
       className={cx(
         "fixed inset-y-0 left-0 z-40 flex w-55 flex-col gap-1.5 overflow-hidden bg-bg px-3 pt-4 pb-3.5 transition-[width,translate] duration-200",
         "desk:group-data-[collapsed]/app:w-16 desk:group-data-[collapsed]/app:overflow-visible",
-        "phone:w-68 phone:-translate-x-[102%] phone:bg-s1 phone:pt-[max(16px,env(safe-area-inset-top))] phone:shadow-pop phone:group-data-[drawer]/app:translate-x-0",
+        "phone:hidden",
       )}
       aria-label="Main navigation"
     >
-      <div className={cx("mb-0.5 flex h-10 items-center justify-between pr-1 pl-2", "desk:group-data-[collapsed]/app:mb-3 desk:group-data-[collapsed]/app:h-auto desk:group-data-[collapsed]/app:flex-col desk:group-data-[collapsed]/app:gap-3 desk:group-data-[collapsed]/app:p-0")}>
-        <Link className="flex h-8 items-center" href="/" aria-label="SAMA home" onClick={onNavigate}>
+      <div className={cx("group/hd relative mb-0.5 flex h-10 items-center justify-between pr-1 pl-2", "desk:group-data-[collapsed]/app:mx-auto desk:group-data-[collapsed]/app:mb-3 desk:group-data-[collapsed]/app:size-10 desk:group-data-[collapsed]/app:justify-center desk:group-data-[collapsed]/app:p-0")}>
+        <Link className={cx("flex h-8 items-center transition-opacity", "desk:group-data-[collapsed]/app:group-hover/hd:opacity-0 desk:group-data-[collapsed]/app:group-focus-within/hd:opacity-0")} href="/" aria-label="SAMA home">
           <LogoWord className={cx("h-4 w-auto text-t1", "desk:group-data-[collapsed]/app:hidden")} />
           <LogoMark className={cx("hidden h-6.5 w-auto", "desk:group-data-[collapsed]/app:block")} />
         </Link>
-        <IconButton className={cx("phone:hidden", "desk:group-data-[collapsed]/app:*:-scale-x-100")} label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={onToggleCollapsed}>
+        <IconButton
+          className={cx("phone:hidden", "desk:group-data-[collapsed]/app:absolute desk:group-data-[collapsed]/app:inset-0 desk:group-data-[collapsed]/app:opacity-0 desk:group-data-[collapsed]/app:transition-opacity desk:group-data-[collapsed]/app:group-hover/hd:opacity-100 desk:group-data-[collapsed]/app:focus-visible:opacity-100 desk:group-data-[collapsed]/app:*:-scale-x-100")}
+          label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          onClick={onToggleCollapsed}
+        >
           <Icon name="sidebar" />
         </IconButton>
       </div>
@@ -65,7 +69,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, onNavigate }: { collapse
           <div key={section.title} className="flex flex-col gap-1">
             <div className={cx("px-3 pt-3 pb-1 text-xs font-medium whitespace-nowrap text-t2", "desk:group-data-[collapsed]/app:invisible desk:group-data-[collapsed]/app:h-3.5 desk:group-data-[collapsed]/app:p-0 desk:group-data-[collapsed]/app:pt-1.5")}>{section.title}</div>
             {section.items.map((item) => (
-              <NavLink key={item.href} item={item} active={isActive(pathname, item)} onNavigate={onNavigate} />
+              <NavLink key={item.href} item={item} active={isActive(pathname, item)} />
             ))}
           </div>
         ))}

@@ -4,30 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons/icon";
 import { BOTTOM_NAV, isActive } from "@/lib/nav";
-import { cx } from "@/utils/cx";
 
-const tab = "flex w-16 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium text-t3 aria-[current=page]:text-t1 aria-expanded:text-t1 [&[aria-current=page]_svg]:text-ac";
+const tab = "flex flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-1.5 text-[11px] font-medium text-t2 transition-colors aria-[current=page]:bg-hov aria-[current=page]:text-ac active:scale-95";
 
-/** Phone tab bar. The fifth tab opens the full sidebar as a drawer. */
-export function BottomBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void }) {
+/** Phone tab bar. There is no sidebar on phones: other screens open from here, from search and from links. */
+export function BottomBar() {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-35 hidden justify-around bg-bg px-2 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))] phone:flex" aria-label="Main">
+    <nav className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-35 hidden items-center gap-1 rounded-full border border-bd bg-[color-mix(in_srgb,var(--s1)_82%,transparent)] p-1.5 shadow-pop backdrop-blur-xl phone:flex" aria-label="Main">
       {BOTTOM_NAV.map((item) => {
         const active = isActive(pathname, { href: item.href, also: item.swap ? ["/rebalance", "/orders"] : undefined });
         return (
           <Link key={item.href} href={item.href} className={tab} aria-current={active ? "page" : undefined}>
-            <span className={cx("grid place-items-center", item.swap && "h-7.5 w-10 rounded-xl bg-ac text-acink [&_svg]:text-acink!")}>
-              <Icon name={item.icon} />
-            </span>
+            <Icon name={item.icon} />
             {item.label}
           </Link>
         );
       })}
-      <button type="button" className={tab} onClick={onMore} aria-expanded={moreOpen}>
-        <Icon name="more" />
-        More
-      </button>
     </nav>
   );
 }

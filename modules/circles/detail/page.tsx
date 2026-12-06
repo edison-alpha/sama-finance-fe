@@ -1,5 +1,6 @@
 "use client";
 
+import { cx } from "@/utils/cx";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Icon } from "@/components/icons/icon";
@@ -48,7 +49,7 @@ export default function CirclePage({ id }: { id: string }) {
         <Icon name="chev-right" size={14} />
         <span className="text-t1">{name}</span>
       </nav>
-      <div className="mb-5 flex flex-wrap items-center gap-4">
+      <div className="mb-5 flex flex-wrap items-center gap-4 phone:flex-col phone:items-start">
         <TokenStack symbols={[circle.a, circle.b]} size={48} overlap="-ml-3" />
         <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-2.5 text-[26px] leading-tight font-semibold tracking-tight">
@@ -57,7 +58,7 @@ export default function CirclePage({ id }: { id: string }) {
           </h1>
           <p className="mt-1 text-sm text-t2">{circle.people} people swapped here in the last 24 hours. Their orders are matched together when each round closes.</p>
         </div>
-        <Link href={`/swap?from=${circle.a}&to=${circle.b}`} className={buttonClass({ variant: "primary" })}>
+        <Link href={`/swap?from=${circle.a}&to=${circle.b}`} className={cx(buttonClass({ variant: "primary" }), "phone:w-full")}>
           <Icon name="swap" size={18} />
           Swap in this circle
         </Link>

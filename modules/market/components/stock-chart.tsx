@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { LineChart } from "@/components/charts/line-chart";
 import { Card } from "@/components/ui/card";
-import { Segmented } from "@/components/ui/segmented";
+import { ResponsiveSegmented } from "@/components/ui/sheet-select";
 import { pct, price } from "@/lib/format";
 import { cx } from "@/utils/cx";
 import { STOCK_RANGE_KEYS } from "../constants/market";
@@ -22,7 +22,7 @@ export function StockChart({ stock }: { stock: Stock }) {
           <div className="text-4xl leading-none font-semibold tracking-tight tabular-nums">{price(stock.price)}</div>
           <div className={cx("mt-2 text-sm font-semibold tabular-nums", up ? "text-pos" : "text-neg")}>{range === "1D" ? `${pct(stock.change24h)} today` : pct(changePct)}</div>
         </div>
-        <Segmented label="Range" value={range} onChange={setRange} options={STOCK_RANGE_KEYS.map((r) => ({ value: r, label: r }))} />
+        <ResponsiveSegmented label="Range" value={range} onChange={setRange} options={STOCK_RANGE_KEYS.map((r) => ({ value: r, label: r }))} />
       </div>
       <div className="relative mt-4 h-70 max-[600px]:h-52">
         <LineChart data={data} color={up ? "var(--pos)" : "var(--neg)"} format={price} label={`${stock.name} price`} />

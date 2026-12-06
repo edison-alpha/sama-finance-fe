@@ -1,23 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Icon } from "@/components/icons/icon";
 import { IconButton } from "@/components/ui/button";
-import { env } from "@/lib/env";
-import { MOCK_ALERTS } from "../constants/alerts";
+import { alertAge, clearAlerts, useAlerts } from "../utils/alerts";
 
 const MENU_ID = "notifications-menu";
 
-/** Bell button with a native popover of recent alerts. Clearing hides them for this visit. */
+/**
+ * Bell in the top bar. On desktop it opens a native popover of recent alerts; on phones it links to the
+ * Notifications page. Clearing hides the alerts for this visit.
+ */
 export function NotificationsMenu() {
-  const [alerts, setAlerts] = useState(() => (env.mock ? MOCK_ALERTS : []));
+  const alerts = useAlerts();
   return (
     <>
       <span className="relative">
-        <IconButton label="Notifications" popoverTarget={MENU_ID} aria-haspopup="dialog" className="max-[520px]:size-9">
+        <IconButton label="Notifications" popoverTarget={MENU_ID} aria-haspopup="dialog" className="phone:hidden">
           <Icon name="bell" />
         </IconButton>
+        <Link href="/notifications" aria-label="Notifications" className="hidden size-10 items-center justify-center rounded-full bg-s2 text-t2 transition active:scale-95 phone:inline-flex">
+          <Icon name="bell" />
+        </Link>
         {alerts.length > 0 && <i className="pointer-events-none absolute top-2 right-2 size-2 rounded-full bg-ac ring-2 ring-bg" />}
       </span>
       <div
@@ -30,7 +34,7 @@ export function NotificationsMenu() {
         <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
           <b className="text-[15px]">Notifications</b>
           {alerts.length > 0 && (
-            <button type="button" onClick={() => setAlerts([])} className="text-[13px] font-medium text-t2 hover:text-t1">
+            <button type="button" onClick={clearAlerts} className="text-[13px] font-medium text-t2 hover:text-t1">
               Clear all
             </button>
           )}
@@ -45,7 +49,7 @@ export function NotificationsMenu() {
                 <b className="text-[13px] font-semibold">{a.title}</b>
                 <small className="text-xs text-t2">{a.detail}</small>
               </span>
-              <span className="shrink-0 text-xs text-t3">{a.minutesAgo < 60 ? `${a.minutesAgo} min` : `${Math.round(a.minutesAgo / 60)} h`}</span>
+              <span className="shrink-0 text-xs text-t3">{alertAge(a.minutesAgo)}</span>
             </Link>
           ))
         ) : (

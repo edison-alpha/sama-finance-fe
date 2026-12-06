@@ -52,7 +52,7 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
   const path = (k: number) => `M${startX} ${cy}C${startX + (chipX - startX) * 0.45} ${cy} ${chipX - (chipX - startX) * 0.4} ${chipY(k)} ${chipX} ${chipY(k)}`;
 
   return (
-    <div ref={ref} className="relative h-100 overflow-hidden rounded-3xl border border-cardbd bg-s1 phone:h-80 max-[700px]:h-80" aria-hidden="true">
+    <div ref={ref} className="relative h-100 overflow-hidden rounded-3xl border border-cardbd bg-s1 phone:h-72 max-[700px]:h-72" aria-hidden="true">
       {W > 0 && (
         <>
           <svg className="absolute inset-0 size-full">
@@ -105,11 +105,11 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
               >
                 <TokenLogo symbol={spec.to} size={32} />
                 <span>
-                  <b className="block text-[15px] font-medium">
+                  <b className="block text-[15px] font-medium phone:text-sm">
                     {l.wallet}
                     {l.agent ? " · AI agent" : ""}
                   </b>
-                  <small className={cx("block text-[13px]", stopped ? "text-neg" : "text-match")}>{landed ? `${tokenAmount(l.units)} ${tokenLabel(spec.from)} matched` : stopped ? "Stopped by price guard" : `Matching ${tokenAmount(l.units)} ${tokenLabel(spec.from)}`}</small>
+                  <small className={cx("block text-[13px] phone:text-xs", stopped ? "text-neg" : "text-match")}>{landed ? `${tokenAmount(l.units)} ${tokenLabel(spec.from)} matched` : stopped ? "Stopped by price guard" : `Matching ${tokenAmount(l.units)} ${tokenLabel(spec.from)}`}</small>
                 </span>
                 <span className={cx("ml-1.5 flex", stopped ? "text-neg" : "text-match")}>
                   <Icon name={landed ? "check" : stopped ? "alert" : "loading"} size={18} spin={!landed && !stopped} />
@@ -122,7 +122,7 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
             <motion.div style={chipStyle} className="absolute top-0 left-0 z-4 flex items-center gap-3 rounded-[20px] border border-dashed border-bd bg-field py-2.5 pr-3.5 pl-2.5 whitespace-nowrap" initial={false} animate={{ opacity: jupiterOn ? 1 : 0, x: chipX + (jupiterOn ? 0 : 18), y: chipY(leg.landings.length) - 28 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
               <Avatar>J</Avatar>
               <span>
-                <b className="block text-[15px] font-medium">Jupiter</b>
+                <b className="block text-[15px] font-medium phone:text-sm">Jupiter</b>
                 <small className="block text-[13px] text-t3">Fills the rest</small>
               </span>
             </motion.div>

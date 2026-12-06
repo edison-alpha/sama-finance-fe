@@ -16,7 +16,7 @@ export function Stepper({ phase }: { phase: Phase }) {
   const current = activeStep(phase);
   const failed = phase === "failed";
   return (
-    <div className="mt-1 mb-4.5 flex flex-wrap items-center gap-2">
+    <div className="mt-1 mb-4.5 flex flex-wrap items-center gap-2 phone:flex-nowrap">
       {STEPS.map((label, i) => {
         const done = i < current;
         const running = i === current && !failed;
@@ -24,7 +24,7 @@ export function Stepper({ phase }: { phase: Phase }) {
         return (
           <Fragment key={label}>
             {i > 0 && (
-              <span className="relative h-0.5 shrink basis-12 overflow-hidden rounded-[1px] bg-s2">
+              <span className="relative h-0.5 shrink basis-12 phone:basis-4 phone:grow overflow-hidden rounded-[1px] bg-s2">
                 <motion.i className="absolute inset-0 origin-left bg-pos" initial={false} animate={{ scaleX: i <= current ? 1 : 0 }} transition={{ duration: 0.4 }} />
               </span>
             )}
@@ -36,7 +36,7 @@ export function Stepper({ phase }: { phase: Phase }) {
               >
                 {done ? <Icon name="tick" size={14} /> : stopped ? "!" : <i className={cx("size-1.75 rounded-full", running ? "bg-match" : "bg-t3")} />}
               </motion.span>
-              {label}
+              <span className={cx(!running && !stopped && "phone:hidden")}>{label}</span>
             </span>
           </Fragment>
         );

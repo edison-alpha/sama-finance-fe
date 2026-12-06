@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/icons/icon";
 import { TokenLogo } from "@/components/token/token-logo";
-import { Segmented } from "@/components/ui/segmented";
+import { ResponsiveSegmented } from "@/components/ui/sheet-select";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { ExplorerHeader, LiveDot } from "../components/explorer-header";
 import { ExplorerSearch } from "../components/explorer-search";
@@ -27,7 +27,7 @@ export default function TransactionsPage({ token }: { token?: string }) {
         <ExplorerSearch />
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Segmented label="Type" value={filter} onChange={setFilter} options={TX_FILTERS} className="max-w-full overflow-x-auto" />
+        <ResponsiveSegmented label="Type" value={filter} onChange={setFilter} options={TX_FILTERS} className="max-w-full overflow-x-auto" />
         {token && (
           <Link href="/explorer/txs" className="inline-flex h-9 items-center gap-2 rounded-full bg-s2 pr-3 pl-2 text-[13px] font-medium hover:bg-hov">
             <TokenLogo symbol={token} size={20} />

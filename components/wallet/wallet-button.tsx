@@ -59,16 +59,28 @@ export function WalletButton() {
 
   return (
     <>
-      <button type="button" popoverTarget={MENU_ID} aria-haspopup="menu" aria-label={`Wallet ${shortAddress(address)}`} className={cx(pill, "border border-cardbd bg-s1 pr-3.5 pl-1.5 hover:bg-s2 phone:px-1.5")}>
-        <WalletAvatar address={address} walletName={walletName} size={28} />
+      <button type="button" popoverTarget={MENU_ID} aria-haspopup="menu" aria-label={`Wallet ${shortAddress(address)}`} className={cx(pill, "border border-cardbd bg-s1 pr-3.5 pl-1.5 hover:bg-s2 phone:order-first phone:mr-auto phone:h-12 phone:border-0 phone:bg-transparent phone:pr-2 phone:pl-0 phone:hover:bg-transparent")}>
+        <span className="hidden size-10 shrink-0 overflow-hidden rounded-full phone:block [&>*]:size-full">
+          <WalletAvatar address={address} walletName={walletName} size={40} />
+        </span>
+        <span className="phone:hidden">
+          <WalletAvatar address={address} walletName={walletName} size={28} />
+        </span>
         <span className="font-mono text-sm leading-none font-medium phone:hidden">{shortAddress(address)}</span>
+        <span className="hidden flex-col items-start text-left leading-tight phone:flex">
+          <b className="font-mono text-[15px] font-semibold">{shortAddress(address)}</b>
+          <small className="flex items-center gap-1 text-[13px] font-normal text-t2">
+            <Icon name="shield" size={14} className="text-pos" />
+            Connected
+          </small>
+        </span>
         <Icon name="chev-down" size={16} className="text-t2 max-[600px]:hidden phone:hidden" />
       </button>
       <div
         id={MENU_ID}
         popover="auto"
         role="menu"
-        className="fixed inset-auto top-15 right-4 left-auto m-0 w-65 -translate-y-1.5 rounded-[18px] border border-bd bg-s1 p-2 text-t1 opacity-0 shadow-pop transition-[opacity,translate,display,overlay] transition-discrete duration-150 open:translate-y-0 open:opacity-100 starting:open:-translate-y-1.5 starting:open:opacity-0"
+        className="fixed inset-auto top-15 right-4 left-auto m-0 w-65 phone:top-17 phone:right-auto phone:left-4 -translate-y-1.5 rounded-[18px] border border-bd bg-s1 p-2 text-t1 opacity-0 shadow-pop transition-[opacity,translate,display,overlay] transition-discrete duration-150 open:translate-y-0 open:opacity-100 starting:open:-translate-y-1.5 starting:open:opacity-0"
       >
         <div className="flex items-center gap-2.5 px-2.5 pt-2 pb-3">
           <WalletAvatar address={address} walletName={walletName} size={36} />

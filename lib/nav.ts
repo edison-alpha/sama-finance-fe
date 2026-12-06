@@ -16,7 +16,7 @@ export const NAV: NavSection[] = [
   {
     title: "Portfolio",
     items: [
-      { label: "Overview", href: "/", icon: "portfolio" },
+      { label: "Home", href: "/", icon: "portfolio" },
       { label: "Rebalance", href: "/rebalance", icon: "rebalance", also: ["/swap", "/orders"] },
       { label: "Target", href: "/target", icon: "target" },
       { label: "Activity", href: "/activity", icon: "activity" },
@@ -35,10 +35,11 @@ export const NAV: NavSection[] = [
 
 /** Phone bottom bar. `swap` is the raised orange button in the middle. */
 export const BOTTOM_NAV: Array<{ label: string; href: string; icon: IconName; swap?: boolean }> = [
-  { label: "Overview", href: "/", icon: "portfolio" },
+  { label: "Home", href: "/", icon: "home" },
   { label: "Markets", href: "/markets", icon: "markets" },
   { label: "Swap", href: "/swap", icon: "swap", swap: true },
   { label: "Circles", href: "/circles", icon: "circles" },
+  { label: "Activity", href: "/activity", icon: "activity" },
 ];
 
 export function isActive(pathname: string, item: Pick<NavItem, "href" | "also">): boolean {

@@ -6,7 +6,7 @@ import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider"
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Segmented } from "@/components/ui/segmented";
+import { ResponsiveSegmented } from "@/components/ui/sheet-select";
 import { dayLabel } from "@/lib/format-time";
 import type { Activity } from "@/modules/portfolio/types/portfolio";
 import { cx } from "@/utils/cx";
@@ -47,7 +47,7 @@ export default function ActivityScreen() {
     <div className="mx-auto w-full max-w-250">
       <h1 className="text-[26px] font-semibold tracking-tight">Activity</h1>
       <p className="mt-1 mb-5 text-sm text-t2">Every swap, rebalance and transfer from this wallet.</p>
-      <Segmented label="Filter" value={tab} onChange={setTab} options={TABS} className="mb-3" />
+      <ResponsiveSegmented label="Filter" value={tab} onChange={setTab} options={TABS} className="mb-3" />
       <Card flush>
         {groups.length ? (
           groups.map((g) => (

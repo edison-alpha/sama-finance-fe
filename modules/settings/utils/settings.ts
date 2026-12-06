@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { DEFAULT_SETTINGS, SETTINGS_KEY } from "../constants/settings";
-import type { DemoOutcome, Settings } from "../types/settings";
+import type { Settings } from "../types/settings";
 
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => {
@@ -34,7 +34,11 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 
 export const useSettings = (): Settings => useSyncExternalStore(subscribe, read, () => DEFAULT_SETTINGS);
 
-export const getDemoOutcome = (): DemoOutcome => read().demo;
-
 /** Slippage in percent. "Auto" uses 0.5%. */
 export const slippagePct = (s: Settings = read()): number => (s.slip === "auto" ? 0.5 : Number(s.slip));
+
+/** Masks a figure when the person chose to hide balances. */
+export const useMasked = (): ((text: string) => string) => {
+  const { hide } = useSettings();
+  return (text) => (hide ? "••••" : text);
+};

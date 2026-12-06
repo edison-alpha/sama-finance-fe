@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Icon } from "@/components/icons/icon";
 import { useToast } from "@/components/shell/toast-provider";
+import { cx } from "@/utils/cx";
 
 const TILE =
-  "flex h-28 flex-col items-start justify-between rounded-[20px] bg-acsoft p-4 text-left text-base font-semibold text-act transition hover:bg-[color-mix(in_srgb,var(--ac)_22%,var(--s1))] active:scale-[.97] max-[700px]:h-25 max-[700px]:text-sm";
+  "group flex h-28 flex-col items-start justify-between rounded-[20px] bg-acsoft p-4 text-left text-base font-semibold text-act transition hover:bg-[color-mix(in_srgb,var(--ac)_22%,var(--s1))] active:scale-[.97] phone:h-22 phone:w-30 phone:shrink-0 phone:snap-start phone:rounded-2xl phone:bg-[color-mix(in_srgb,var(--ac)_16%,transparent)] phone:p-3.5 phone:text-sm phone:backdrop-blur-xl";
+
+function Disc({ children }: { children: ReactNode }) {
+  return <span className="contents">{children}</span>;
+}
 
 function Glyph({ children }: { children: ReactNode }) {
   return (
@@ -42,23 +48,36 @@ export function QuickActions() {
   const toast = useToast();
   const later = (what: string) => () => toast.show(`${what} needs the wallet program, which is not connected to this build yet.`);
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 phone:-mx-4 phone:flex phone:relative phone:z-10 phone:-mt-4 phone:snap-x phone:scroll-pl-4 phone:gap-2.5 phone:overflow-x-auto phone:px-4 phone:pb-1 phone:[scrollbar-width:none] phone:[&::-webkit-scrollbar]:hidden">
       <Link href="/target" className={TILE}>
-        {TARGET}
+        <Disc>{TARGET}</Disc>
         Set target
       </Link>
       <button type="button" className={TILE} onClick={later("Withdrawing")}>
-        {WITHDRAW}
+        <Disc>{WITHDRAW}</Disc>
         Withdraw
       </button>
       <Link href="/swap" className={TILE}>
-        {CIRCLE}
-        Start a new Circle
+        <Disc>{CIRCLE}</Disc>
+        <span className="phone:hidden">Start a new Circle</span>
+        <span className="hidden phone:inline">New Circle</span>
       </Link>
+      <button type="button" className={cx(TILE, "hidden phone:flex")} onClick={later("Depositing")}>
+        <Disc>
+          <Icon name="deposit" size={24} />
+        </Disc>
+        Deposit
+      </button>
       <button type="button" className={TILE} onClick={later("Sending")}>
-        {SEND}
+        <Disc>{SEND}</Disc>
         Send
       </button>
+      <Link href="/markets" className={cx(TILE, "hidden phone:flex")}>
+        <Disc>
+          <Icon name="markets" size={24} />
+        </Disc>
+        Markets
+      </Link>
     </div>
   );
 }

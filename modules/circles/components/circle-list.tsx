@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePhone } from "@/lib/hooks/use-phone";
 import { TokenStack } from "@/components/token/token-logo";
 import { money } from "@/lib/format";
 import { tokenLabel } from "@/modules/swap/utils/quote";
@@ -16,8 +17,8 @@ const swapBtn = "rounded-full bg-acsoft px-3 py-1.5 text-center text-[13px] font
 
 function Table({ circles }: { circles: Circle[] }) {
   return (
-    <div role="table" aria-label="Circles" className="rounded-[20px] border border-cardbd bg-s1 px-3 py-2">
-      <div role="row" className={cx(COLS, "px-2 pb-2 text-xs font-medium text-t3")}>
+    <div role="table" aria-label="Circles" className="rounded-[20px] border border-cardbd bg-s1 px-3 py-2 phone:border-0 phone:bg-transparent phone:p-0">
+      <div role="row" className={cx(COLS, "px-2 pb-2 text-xs font-medium text-t3 phone:hidden")}>
         <span>Circle</span>
         <span className="max-[600px]:hidden">Activity</span>
         <span className="max-[600px]:hidden">People</span>
@@ -28,7 +29,7 @@ function Table({ circles }: { circles: Circle[] }) {
         <span />
       </div>
       {circles.map((c) => (
-        <div key={c.id} role="row" className={cx(COLS, "relative rounded-xl border-t border-bd px-2 py-3 text-sm tabular-nums transition first:border-0 hover:bg-hov")}>
+        <div key={c.id} role="row" className={cx(COLS, "relative rounded-xl border-t border-bd px-2 py-3 text-sm tabular-nums transition first:border-0 hover:bg-hov phone:mb-2 phone:rounded-2xl phone:border-0 phone:bg-s1 phone:px-4 phone:py-3.5")}>
           <Link href={`/circles/${c.id}`} className="absolute inset-0 rounded-xl" aria-label={`Open Circle ${title(c)}`} />
           <span className="flex items-center gap-3">
             <TokenStack symbols={[c.a, c.b]} size={32} overlap="-ml-2.5" ring="ring-s1" />
@@ -93,6 +94,7 @@ function Cards({ circles }: { circles: Circle[] }) {
 
 /** Circles as a table or as cards. */
 export function CircleList({ circles, view }: { circles: Circle[]; view: CircleView }) {
-  return view === "cards" ? <Cards circles={circles} /> : <Table circles={circles} />;
+  const phone = usePhone();
+  return view === "cards" && !phone ? <Cards circles={circles} /> : <Table circles={circles} />;
 }
 

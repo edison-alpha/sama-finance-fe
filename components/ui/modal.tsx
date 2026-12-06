@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { createContext, useContext, useId, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons/icon";
 import { Button, IconButton } from "@/components/ui/button";
+import { usePhone } from "@/lib/hooks/use-phone";
 
 const DismissContext = createContext<() => void>(() => {});
 
@@ -15,6 +16,7 @@ export const useDismiss = () => useContext(DismissContext);
  * `locked` blocks closing while a wallet prompt is pending. `onClose` runs once the exit animation has finished.
  */
 export function Modal({ onClose, locked, labelledBy, children }: { onClose: () => void; locked?: boolean; labelledBy?: string; children: ReactNode }) {
+  const phone = usePhone();
   const [open, setOpen] = useState(true);
   const dismiss = () => {
     if (!locked) setOpen(false);
@@ -33,18 +35,18 @@ export function Modal({ onClose, locked, labelledBy, children }: { onClose: () =
             dismiss();
           }}
           onClick={(e) => e.target === e.currentTarget && dismiss()}
-          className="fixed inset-0 m-0 size-full max-h-none max-w-none items-center justify-center bg-transparent p-4 text-t1 backdrop:bg-scrim open:flex"
+          className="fixed inset-0 m-0 size-full max-h-none max-w-none items-center justify-center bg-transparent p-4 text-t1 backdrop:bg-scrim open:flex phone:items-end phone:p-0"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
         >
           <motion.div
-            className="max-h-[min(86vh,760px)] w-full max-w-110 overflow-auto rounded-3xl border border-bd bg-s1 p-5"
-            initial={{ y: 16, scale: 0.96 }}
-            animate={{ y: 0, scale: 1 }}
-            exit={{ y: 10, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 420, damping: 30 }}
+            className="max-h-[min(86vh,760px)] w-full max-w-110 overflow-auto rounded-3xl border border-bd bg-s1 p-5 phone:max-h-[90dvh] phone:max-w-none phone:rounded-b-none phone:border-x-0 phone:border-b-0 phone:pb-[max(32px,env(safe-area-inset-bottom))]"
+            initial={phone ? { y: "100%" } : { y: 16, scale: 0.96 }}
+            animate={phone ? { y: 0 } : { y: 0, scale: 1 }}
+            exit={phone ? { y: "100%" } : { y: 10, scale: 0.98 }}
+            transition={phone ? { duration: 0.34, ease: [0.16, 1, 0.3, 1] } : { type: "spring", stiffness: 420, damping: 30 }}
           >
             <DismissContext.Provider value={() => setOpen(false)}>{children}</DismissContext.Provider>
           </motion.div>
@@ -82,7 +84,7 @@ function CloseButton() {
 /** Spinner state shown while a wallet prompt or network step is pending. */
 export function WaitState({ title, hint }: { title: string; hint?: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 pt-6 pb-2 text-center">
+    <div className="flex flex-col items-center gap-3 pt-6 pb-2 phone:min-h-72 phone:justify-center phone:pt-0 phone:pb-6 text-center">
       <div className="size-14 animate-spin rounded-full border-[3px] border-s2 border-t-ac" />
       <b>{title}</b>
       {hint && <p className="text-t2">{hint}</p>}

@@ -1,4 +1,3 @@
-import { getDemoOutcome } from "@/modules/settings/utils/settings";
 import { JUPITER_COST, MATCH_BONUS, MATCH_SAVING, T_FIND, T_MATCH, T_SETTLE } from "@/modules/match/constants/match";
 import type { Landing, Leg, MatchRun, MatchSpec, Outcome, Phase, RebalanceResult, Result, RunState, SwapResult, Trade } from "@/modules/match/types/match";
 import { clamp } from "@/lib/clamp";
@@ -19,9 +18,6 @@ const wallet = (r: () => number) => {
 
 /** Weighted like the demo's "random" mode: mostly partial, sometimes a clean sweep, a miss or a guard stop. */
 export function pickOutcome(retry = false): Outcome {
-  // Settings can force one outcome for demos; a retry after a failure still gets a chance to match.
-  const forced = getDemoOutcome();
-  if (forced !== "random") return retry && forced === "failed" ? "partial" : forced;
   const roll = Math.random();
   if (retry) return roll < 0.7 ? "partial" : "full";
   return roll < 0.58 ? "partial" : roll < 0.8 ? "full" : roll < 0.92 ? "none" : "failed";

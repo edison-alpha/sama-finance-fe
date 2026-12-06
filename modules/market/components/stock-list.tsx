@@ -8,14 +8,14 @@ import { cx } from "@/utils/cx";
 import type { MarketView, Stock } from "../types/market";
 import { Spark } from "./spark";
 
-const COLS = "grid grid-cols-[28px_minmax(0,2fr)_110px_1fr_1fr_1fr_1.4fr] items-center gap-3 max-[1100px]:grid-cols-[28px_minmax(0,2fr)_110px_1fr_1fr_1fr] max-[760px]:grid-cols-[28px_minmax(0,1fr)_1fr_80px]";
+const COLS = "grid grid-cols-[28px_minmax(0,2fr)_110px_1fr_1fr_1fr_1.4fr] items-center gap-3 max-[1100px]:grid-cols-[28px_minmax(0,2fr)_110px_1fr_1fr_1fr] max-[760px]:grid-cols-[minmax(0,1fr)_auto_74px]";
 const tone = (n: number) => (n >= 0 ? "text-pos" : "text-neg");
 
 function Table({ stocks }: { stocks: Stock[] }) {
   return (
     <div role="table" aria-label="Stocks">
       <div role="row" className={cx(COLS, "px-3 pb-2 text-xs font-medium text-t3")}>
-        <span>#</span>
+        <span className="max-[760px]:hidden">#</span>
         <span>Stock</span>
         <span className="max-[760px]:hidden">Last 7 days</span>
         <span className="text-right">Price</span>
@@ -25,7 +25,7 @@ function Table({ stocks }: { stocks: Stock[] }) {
       </div>
       {stocks.map((s, i) => (
         <Link key={s.symbol} role="row" href={`/markets/${s.symbol}`} className={cx(COLS, "rounded-xl border-t border-bd px-3 py-2.5 text-sm tabular-nums transition first:border-0 hover:bg-hov")}>
-          <span className="text-t3">{i + 1}</span>
+          <span className="text-t3 max-[760px]:hidden">{i + 1}</span>
           <span className="flex items-center gap-3">
             <TokenLogo symbol={s.symbol} size={32} />
             <span className="flex min-w-0 flex-col leading-tight">

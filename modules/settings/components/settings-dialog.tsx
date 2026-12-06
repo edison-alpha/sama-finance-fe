@@ -7,17 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Drawer, useDrawerDismiss } from "@/components/ui/drawer";
 import { Segmented } from "@/components/ui/segmented";
 import { useSession } from "@/components/wallet/session-context";
-import { env } from "@/lib/env";
 import { shortAddress } from "@/lib/format";
-import { CURRENCY_OPTIONS, NOTIFICATION_ROWS, OUTCOME_OPTIONS, SLIPPAGE_OPTIONS, THEME_OPTIONS, TRACK_OPTIONS, WAIT_OPTIONS } from "../constants/settings";
+import { NOTIFICATION_ROWS, SLIPPAGE_OPTIONS, THEME_OPTIONS, TRACK_OPTIONS, WAIT_OPTIONS } from "../constants/settings";
 import type { ToggleKey } from "../types/settings";
 import { setSetting, useSettings } from "../utils/settings";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border-t border-bd py-4 first:border-0 first:pt-2">
-      <h3 className="mb-3 text-base font-semibold">{title}</h3>
-      {children}
+    <section className="border-t border-bd py-4 first:border-0 first:pt-2 phone:border-0 phone:py-2.5">
+      <h3 className="mb-3 text-base font-semibold phone:mb-2 phone:px-1 phone:text-xs phone:font-medium phone:tracking-wide phone:text-t2 phone:uppercase">{title}</h3>
+      <div className="phone:rounded-2xl phone:bg-bg phone:px-3.5 phone:py-1">{children}</div>
     </section>
   );
 }
@@ -88,7 +87,7 @@ function WalletSection() {
   );
 }
 
-/** Settings drawer, as in the demo: trading, notifications, display, demo, privacy and wallet. */
+/** Settings drawer: trading, notifications, display and wallet. */
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const { theme, setTheme } = useTheme();
   const s = useSettings();
@@ -120,31 +119,14 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
       </Section>
 
       <Section title="Display">
-        <Block label="Currency" help="Example rates: 1 USD = 16,650 IDR and 1 USD = 0.94 EUR.">
-          <Segmented full label="Currency" value={s.cur} onChange={(v) => setSetting("cur", v)} options={CURRENCY_OPTIONS} />
-        </Block>
         <Block label="Theme">
           <Segmented full label="Theme" value={theme} onChange={setTheme} options={THEME_OPTIONS} />
         </Block>
         <ToggleRow k="hide" label="Hide balances" hint="Masks your portfolio value and amounts." />
       </Section>
 
-      {env.mock && (
-        <Section title="Demo">
-          <Block label="Demo outcome" help="Random picks a realistic result. Choose one to show it on purpose.">
-            <Segmented full label="Demo outcome" value={s.demo} onChange={(v) => setSetting("demo", v)} options={OUTCOME_OPTIONS} />
-          </Block>
-          <ToggleRow k="empty" label="Start with an empty wallet" hint="Shows the empty Overview and Activity screens." />
-        </Section>
-      )}
-
-      <Section title="Privacy">
-        <ToggleRow k="privacy" label="Hide my address in Circle proofs" hint="Proofs show a one-time ID instead of your wallet address." />
-      </Section>
-
       <WalletSection />
 
-      <p className="pt-2 text-xs leading-snug text-t3">Demo data. Nothing here touches a real wallet or network.</p>
     </Drawer>
   );
 }

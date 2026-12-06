@@ -7,7 +7,7 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "dev": "next dev --port 3200 -H 0.0.0.0",
+    "dev": "node scripts/dev.mjs",
     "build": "next build",
     "start": "next start --port 3200 -H 0.0.0.0",
     "typecheck": "tsc --noEmit",

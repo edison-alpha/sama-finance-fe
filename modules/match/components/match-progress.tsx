@@ -33,7 +33,7 @@ export function MatchProgress({ run, state }: { run: MatchRun; state: RunState }
 
   return (
     <>
-      <div className="mt-6">
+      <div className="mt-6 phone:mt-4">
         <div className="text-sm text-t2">Matched in SAMA</div>
         <div className="flex items-end justify-between gap-4">
           <div className="overflow-hidden text-[clamp(22px,3vw,32px)] leading-[1.1] font-semibold tracking-tight text-ellipsis whitespace-nowrap tabular-nums">
@@ -59,7 +59,7 @@ export function MatchProgress({ run, state }: { run: MatchRun; state: RunState }
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-3 rounded-2xl bg-s1 px-4.5 py-3.5 text-[15px]">
+      <div className="mt-6 flex items-center gap-3 rounded-2xl bg-s1 px-4.5 py-3.5 text-[15px] phone:mt-4 phone:text-sm">
         <span className={cx("flex", tone === "x" ? "text-neg" : tone === "ok" ? "text-pos" : "text-match")}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={tone} className="flex" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>

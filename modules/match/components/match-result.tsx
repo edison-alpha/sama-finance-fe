@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/icon";
 import { TokenLogo } from "@/components/token/token-logo";
@@ -12,6 +13,7 @@ import { SuccessTick } from "@/components/ui/modal";
 import type { MatchRun, RebalanceResult, SwapResult } from "@/modules/match/types/match";
 import { money, tokenAmount, tokenAmountPrecise } from "@/lib/format";
 import { tokenLabel } from "@/modules/swap/utils/quote";
+import { usePhone } from "@/lib/hooks/use-phone";
 import { cx } from "@/utils/cx";
 
 type Props = { run: MatchRun; result: SwapResult | RebalanceResult; onRetry: () => void; /** Called when the person leaves the result, so the progress button elsewhere can reset. */ onLeave: () => void; totalAfter: number };
@@ -42,14 +44,14 @@ export function MatchResult({ run, result, onRetry, onLeave, totalAfter }: Props
   const rows = swap ? <SwapDetail run={run} result={result} /> : <RebalanceDetail run={run} result={result} />;
 
   return (
-    <motion.div className={cx("mx-auto mt-2 flex max-w-140 flex-col items-center text-center", !rows && "min-h-[calc(100dvh-240px)] justify-center")} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div className={cx("mx-auto mt-2 flex max-w-140 flex-col items-center text-center phone:min-h-[calc(100dvh-210px)] phone:justify-center phone:pt-[calc(1.5rem+env(safe-area-inset-top))] phone:pb-6", failed && "min-h-[calc(100dvh-260px)] justify-center")} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <OutcomeIcon outcome={result.outcome} />
       <h1 className="mt-3.5 text-[30px] font-semibold tracking-tight">{result.headline}</h1>
 
       {swap ? <SwapSummary run={run} result={result} /> : <RebalanceSummary run={run} result={result} totalAfter={totalAfter} />}
       {rows}
 
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
+      <div className="mt-5 flex flex-wrap justify-center gap-2 phone:mt-6 phone:w-full phone:flex-col phone:[&>*]:w-full">
         {failed ? (
           <>
             <Button variant="primary" onClick={onRetry}>
@@ -101,7 +103,11 @@ function SwapSummary({ run, result }: { run: MatchRun; result: SwapResult }) {
 }
 
 function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
+  const phone = usePhone();
+  const [toggled, setToggled] = useState<boolean | null>(null);
   if (result.outcome === "failed") return null;
+  // The list of people is open on desktop and folded on phones until tapped.
+  const open = toggled ?? !phone;
   const jupiter = run.jupiter;
   return (
     <Card className="mt-5 w-full text-left">
@@ -123,8 +129,11 @@ function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
       </KeyValue>
       {result.fills.length > 0 && (
         <>
-          <h3 className="mt-3.5 mb-1">Matched with</h3>
-          {result.fills.map((f) => (
+          <button type="button" aria-expanded={open} onClick={() => setToggled(!open)} className="mt-3.5 mb-1 flex w-full items-center justify-between text-left">
+            <h3>Matched with · {result.fills.length}</h3>
+            <Icon name="chev-down" size={16} className={cx("text-t2 transition-transform", open && "rotate-180")} />
+          </button>
+          {open && result.fills.map((f) => (
             <div key={f.at} className="flex items-center gap-2.5 border-t border-bd py-2 first:border-0">
               <span className={cx("flex size-8 items-center justify-center rounded-full text-xs font-bold", f.agent ? "bg-agentsoft text-agent" : "bg-s2")}>{f.agent ? <Icon name="robot" size={16} /> : f.wallet.slice(0, 2)}</span>
               <b className="flex-1 font-semibold">

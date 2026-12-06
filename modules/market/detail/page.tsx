@@ -41,11 +41,11 @@ export default function StockPage({ symbol }: { symbol: string }) {
       </Link>
       <div className="mb-5 flex flex-wrap items-center gap-3.5">
         <TokenLogo symbol={stock.symbol} size={48} />
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <h1 className="text-[26px] leading-tight font-semibold tracking-tight">{stock.name}</h1>
           <span className="text-sm text-t2">{tokenLabel(stock.symbol)} · tokenized stock on Solana</span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 phone:w-full phone:[&>*]:flex-1">
           <Link href={`/swap?from=USDC&to=${stock.symbol}`} className={cx(buttonClass({ variant: "primary" }))}>
             <Icon name="swap" size={18} />
             Swap

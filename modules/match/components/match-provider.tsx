@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MatchStore, type MatchSnapshot } from "@/modules/match/utils/store";
 import type { MatchSpec } from "@/modules/match/types/match";
+import { getSettings } from "@/modules/settings/utils/settings";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 
 type MatchApi = MatchSnapshot & {
@@ -21,12 +23,16 @@ export function MatchProvider({ children }: { children: ReactNode }) {
 }
 
 export function useMatch(): MatchApi {
+  const router = useRouter();
   const store = useContext(MatchContext);
   if (!store) throw new Error("useMatch must be used inside <MatchProvider>");
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   return {
     ...snap,
-    start: (spec, opts) => store.start(spec, opts),
+    start: (spec, opts) => {
+      store.start(spec, opts);
+      if (getSettings().track === "full" && !opts?.retry) router.push("/match");
+    },
     clear: () => store.clear(),
     markSeen: () => store.markSeen(),
   };
