@@ -34,7 +34,7 @@ function Block({ label, help, children }: { label: string; help?: ReactNode; chi
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3.5 py-2.5">
-      <div>
+      <div className="min-w-0 flex-1">
         <div className="font-medium">{label}</div>
         {hint && <div className="mt-0.5 text-[13px] text-t3">{hint}</div>}
       </div>
@@ -105,7 +105,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         </Block>
         <ToggleRow k="jup" label="Fill the rest on Jupiter" hint="If part of your order is not matched in time, it fills on Jupiter at the market price." />
         <Row label="Price guard" hint="Every fill stays within 1.0% of the CoinGecko price.">
-          <span className="inline-flex h-5.5 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--pos)_14%,transparent)] px-2 text-xs font-semibold whitespace-nowrap text-pos">
+          <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--pos)_14%,transparent)] pr-3 pl-2 text-[13px] font-semibold whitespace-nowrap text-pos">
             <Icon name="shield" size={16} />
             Always on
           </span>
