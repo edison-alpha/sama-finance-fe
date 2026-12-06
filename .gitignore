@@ -1,0 +1,27 @@
+# dependencies
+node_modules
+
+# build output
+.next
+.open-next
+.wrangler
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+# env
+.env
+.env.local
+.env*.local
+
+# editor / OS / local tooling
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*

@@ -1,0 +1,53 @@
+{
+  "name": "@sama/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev --port 3200 -H 0.0.0.0",
+    "build": "next build",
+    "start": "next start --port 3200 -H 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
+    "@iconify/react": "^6.0.5",
+    "@privy-io/react-auth": "^3.52.2",
+    "@solana-program/memo": "^0.16.0",
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.18.0",
+    "@solana/kit": "^8.6.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tanstack/react-query": "^5.108.5",
+    "boring-avatars": "^2.0.4",
+    "clsx": "^2.1.1",
+    "lenis": "^1.3.30",
+    "lucide-react": "^1.88.0",
+    "motion": "^15.0.1",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "zod@>=4.0.0 <4.6.6": ">=4.6.6",
+      "ws@>=8.0.0 <8.23.0": ">=8.23.0"
+    }
+  }
+}

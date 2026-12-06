@@ -1,0 +1,115 @@
+"use client";
+
+import Link from "next/link";
+import { useToast } from "@/components/shell/toast-provider";
+import { Icon } from "@/components/icons/icon";
+import { MatchBar } from "@/components/ui/match-bar";
+import { KeyValue } from "@/components/ui/key-value";
+import { Drawer } from "@/components/ui/drawer";
+import { money, tokenAmountPrecise } from "@/lib/format";
+import { mockSignature } from "@/modules/activity/utils/signature";
+import type { Activity } from "@/modules/portfolio/types/portfolio";
+import { tokenLabel } from "@/modules/swap/utils/quote";
+import { PRICE_GUARD_PCT } from "@/modules/swap/constants/swap";
+import { cx } from "@/utils/cx";
+
+const TITLE = { swap: "Swap", rebalance: "Rebalance", deposit: "Deposit", withdraw: "Withdrawal" } as const;
+
+function Matched({ pct, rest }: { pct: number; rest: number }) {
+  return (
+    <>
+      <KeyValue label="Matched in SAMA">
+        <span className="text-match">{Math.round(pct)}%</span>
+      </KeyValue>
+      <MatchBar className="mb-1" matched={pct} jupiter={rest} />
+    </>
+  );
+}
+
+function Body({ a }: { a: Activity }) {
+  if (a.kind === "swap") {
+    return (
+      <>
+        <KeyValue label="You paid">
+          {tokenAmountPrecise(a.from[1], a.from[0])} {tokenLabel(a.from[0])}
+        </KeyValue>
+        {!a.failed && (
+          <KeyValue label="You got">
+            <span className="text-pos">
+              {tokenAmountPrecise(a.to[1], a.to[0])} {tokenLabel(a.to[0])}
+            </span>
+          </KeyValue>
+        )}
+        <Matched pct={a.matchedPct} rest={a.failed || a.returned ? 0 : 100 - a.matchedPct} />
+        <KeyValue label="Circle">
+          {a.circleId ? (
+            <Link href={`/circles/${a.circleId}`} className="text-act hover:underline">
+              {a.circleName}
+            </Link>
+          ) : (
+            "None"
+          )}
+        </KeyValue>
+        <KeyValue label="Rest">{a.failed ? "Nothing traded" : a.returned ? "Returned to wallet" : a.matchedPct >= 100 ? "None" : "Filled on Jupiter"}</KeyValue>
+        <KeyValue label="Saved vs Jupiter">
+          <span className="text-pos">{money(a.savedUsd)}</span>
+        </KeyValue>
+        <KeyValue label="Price vs reference">{a.failed ? `Moved past ${PRICE_GUARD_PCT.toFixed(1)}% guard` : `Within ${PRICE_GUARD_PCT.toFixed(1)}% of reference`}</KeyValue>
+      </>
+    );
+  }
+  if (a.kind === "rebalance") {
+    return (
+      <>
+        <KeyValue label="Trades">{a.trades}</KeyValue>
+        <KeyValue label="Value traded">{money(a.usd)}</KeyValue>
+        <Matched pct={a.matchedPct} rest={a.failed ? 0 : 100 - a.matchedPct} />
+        <KeyValue label="Saved vs Jupiter">
+          <span className="text-pos">{money(a.savedUsd)}</span>
+        </KeyValue>
+      </>
+    );
+  }
+  return (
+    <>
+      <KeyValue label="Amount">{tokenAmountPrecise(a.amount, "USDC")} USDC</KeyValue>
+      <KeyValue label={a.kind === "deposit" ? "From" : "To"}>
+        <span className="font-mono text-[13px]">{a.address}</span>
+      </KeyValue>
+    </>
+  );
+}
+
+/** Receipt for one history line. */
+export function ActivityDetail({ activity: a, onClose }: { activity: Activity; onClose: () => void }) {
+  const toast = useToast();
+  const failed = (a.kind === "swap" || a.kind === "rebalance") && !!a.failed;
+  const sig = mockSignature(a.id);
+  return (
+    <Drawer title={TITLE[a.kind]} onClose={onClose}>
+      <div className="mb-3 flex items-center justify-between">
+        <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-medium", failed ? "bg-[color-mix(in_srgb,var(--neg)_14%,transparent)] text-neg" : "bg-[color-mix(in_srgb,var(--pos)_13%,transparent)] text-pos")}>{failed ? "Failed" : "Complete"}</span>
+        <span className="text-xs text-t3">{new Date(a.ts).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+      </div>
+      <div className="[&>div]:border-t [&>div]:border-bd [&>div:first-child]:border-0">
+        <Body a={a} />
+        <KeyValue label="Network fee">{failed ? money(0) : money(0.0021, 4)}</KeyValue>
+        {!failed && (
+          <KeyValue label="Transaction">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 font-mono text-[13px] hover:text-act"
+              onClick={() => {
+                void navigator.clipboard?.writeText(sig);
+                toast.show("Signature copied");
+              }}
+            >
+              {sig}
+              <Icon name="copy" size={16} />
+            </button>
+          </KeyValue>
+        )}
+      </div>
+    </Drawer>
+  );
+}

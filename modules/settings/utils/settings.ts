@@ -1,0 +1,40 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { DEFAULT_SETTINGS, SETTINGS_KEY } from "../constants/settings";
+import type { DemoOutcome, Settings } from "../types/settings";
+
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+
+let cache: Settings | null = null;
+
+function read(): Settings {
+  if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  if (cache) return cache;
+  try {
+    cache = { ...DEFAULT_SETTINGS, ...JSON.parse(window.localStorage.getItem(SETTINGS_KEY) ?? "{}") };
+  } catch {
+    cache = DEFAULT_SETTINGS;
+  }
+  return cache!;
+}
+
+/** Settings read outside React (the matching engine and the swap submit use this). */
+export const getSettings = read;
+
+export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
+  cache = { ...read(), [key]: value };
+  window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(cache));
+  listeners.forEach((fn) => fn());
+}
+
+export const useSettings = (): Settings => useSyncExternalStore(subscribe, read, () => DEFAULT_SETTINGS);
+
+export const getDemoOutcome = (): DemoOutcome => read().demo;
+
+/** Slippage in percent. "Auto" uses 0.5%. */
+export const slippagePct = (s: Settings = read()): number => (s.slip === "auto" ? 0.5 : Number(s.slip));
