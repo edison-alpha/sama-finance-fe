@@ -40,7 +40,7 @@ export function TrendingCarousel() {
 
   return (
     <div
-      className="relative overflow-x-auto [scrollbar-width:none] motion-safe:overflow-hidden"
+      className="relative overflow-x-auto [scrollbar-width:none] motion-safe:overflow-hidden phone:-mx-4 [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent)]"
       onPointerEnter={() => controls.current?.pause()}
       onPointerLeave={() => controls.current?.play()}
       onFocus={() => controls.current?.pause()}
@@ -55,8 +55,6 @@ export function TrendingCarousel() {
           </div>
         ))}
       </div>
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-linear-to-r from-bg to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-linear-to-l from-bg to-transparent" />
     </div>
   );
 }

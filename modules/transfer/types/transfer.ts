@@ -1,0 +1,1 @@
+export type TransferMode = "send";

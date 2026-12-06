@@ -17,7 +17,7 @@ export function brief(a: Activity): { icon: IconName; title: string; status: str
     return { icon: "rebalance", title: "Rebalance to target", status: a.failed ? "Not sent · price moved" : `Completed · ${a.trades} trades`, bad: !!a.failed };
   }
   const dep = a.kind === "deposit";
-  return { icon: dep ? "deposit" : "withdraw", title: dep ? "Deposit USDC" : "Withdraw USDC", status: `Completed · ${money(a.amount)}`, bad: false };
+  return { icon: dep ? "deposit" : "withdraw", title: `${dep ? "Received" : "Sent"} ${tokenLabel(a.symbol ?? "USDC")}`, status: `Completed · ${tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} ${tokenLabel(a.symbol ?? "USDC")}`, bad: false };
 }
 
 /** Title, subtitle and the two right-hand lines of a row in the Activity list. */
@@ -44,5 +44,5 @@ export function describeRow(a: Activity): { title: string; sub: string; primary:
     };
   }
   const dep = a.kind === "deposit";
-  return { title: dep ? "Deposit received" : "Withdrawal sent", sub: `${dep ? "From" : "To"} ${a.address}`, primary: `${dep ? "+" : "-"}${tokenAmountPrecise(a.amount, "USDC")} USDC`, primaryGood: dep, secondary: "" };
+  return { title: dep ? "Received" : "Sent", sub: `${dep ? "From" : "To"} ${a.address}`, primary: `${dep ? "+" : "-"}${tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} ${tokenLabel(a.symbol ?? "USDC")}`, primaryGood: dep, secondary: "" };
 }

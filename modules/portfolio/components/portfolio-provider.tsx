@@ -17,6 +17,8 @@ type PortfolioApi = {
   priceOf: (symbol: string) => number;
   /** Books a finished order: moves balances and adds the history line. */
   settle: (result: Result) => void;
+  /** Books a deposit, withdrawal or send: moves the balance and adds the history line. */
+  book: (entry: { kind: "deposit" | "withdraw"; symbol: string; amount: number; address: string }) => void;
   /** Total value of everything held, in USD. */
   totalUsd: number;
 };
@@ -73,10 +75,17 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     setActivities((a) => [{ id: `a${now}`, kind: "rebalance", ts: now, trades: result.legs.length, usd: result.total, matchedPct: result.matchedPct, savedUsd: result.savedUsd, failed: result.outcome === "failed" }, ...a]);
   }, []);
 
+  const book = useCallback((entry: { kind: "deposit" | "withdraw"; symbol: string; amount: number; address: string }) => {
+    const now = Date.now();
+    const sign = entry.kind === "deposit" ? 1 : -1;
+    setBalances((b) => ({ ...b, [entry.symbol]: Math.max(0, (b[entry.symbol] ?? 0) + sign * entry.amount) }));
+    setActivities((a) => [{ id: `a${now}`, ts: now, ...entry }, ...a]);
+  }, []);
+
   const value = useMemo<PortfolioApi>(() => {
     const totalUsd = Object.entries(balances).reduce((s, [sym, amt]) => s + amt * priceOf(sym), 0);
-    return { balances, activities, target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, settle, totalUsd };
-  }, [balances, activities, target, settle]);
+    return { balances, activities, target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, settle, book, totalUsd };
+  }, [balances, activities, target, settle, book]);
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 }
