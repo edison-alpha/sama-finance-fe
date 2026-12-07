@@ -1,14 +1,15 @@
 "use client";
 
 import { Icon } from "@/components/icons/icon";
+import { ViewIcon, type ViewKind } from "@/components/icons/view-icon";
 import { ResponsiveSegmented } from "@/components/ui/sheet-select";
 import { cx } from "@/utils/cx";
 import { MARKET_TABS } from "../constants/market";
 import type { MarketTab, MarketView } from "../types/market";
 
-const VIEWS: Array<{ value: MarketView; label: string; icon: "activity" | "portfolio" }> = [
-  { value: "list", label: "List", icon: "activity" },
-  { value: "cards", label: "Cards", icon: "portfolio" },
+const VIEWS: Array<{ value: MarketView; label: string; icon: ViewKind }> = [
+  { value: "list", label: "List", icon: "list" },
+  { value: "cards", label: "Cards", icon: "cards" },
 ];
 
 /** Search, the tab filter and the list/cards switch above the stock list. */
@@ -23,7 +24,7 @@ export function MarketToolbar({ query, onQuery, tab, onTab, view, onView }: { qu
       <div role="group" aria-label="Layout" className="flex gap-0.5 rounded-xl bg-field p-[3px]">
         {VIEWS.map((v) => (
           <button key={v.value} type="button" aria-label={v.label} aria-pressed={view === v.value} onClick={() => onView(v.value)} className={cx("grid size-8 place-items-center rounded-[9px] text-t2 transition hover:text-t1 aria-pressed:bg-s2 aria-pressed:text-t1")}>
-            <Icon name={v.icon} size={18} />
+            <ViewIcon kind={v.icon} />
           </button>
         ))}
       </div>

@@ -15,7 +15,7 @@ import { ClosedMatches } from "../components/closed-matches";
 import { SkeletonPage } from "@/components/ui/skeleton";
 import { HowMatchingWorks } from "../components/how-matching-works";
 import { useFetchCircle, useFetchChart } from "@/modules/indexer/hooks/useIndexer";
-import { HistoryChart, RangeSwitch } from "@/modules/charts/components/history-chart";
+import { HistoryChart, RangeSelect } from "@/modules/charts/components/history-chart";
 import { useRange } from "@/modules/charts/hooks/useRange";
 import { ratioSeries } from "@/modules/charts/utils/series";
 import { compactAmount } from "@/lib/format";
@@ -91,7 +91,7 @@ export default function CirclePage({ id }: { id: string }) {
             <h2 className="mb-1 text-lg font-semibold">Rate history</h2>
             <p className="text-[13px] text-t2">1 {tokenLabel(circle.a)} in {tokenLabel(circle.b)} from CoinGecko market prices; SAMA settles at the reference price.</p>
           </div>
-          <RangeSwitch range={range} onRange={setRange} />
+          <RangeSelect range={range} onRange={setRange} />
         </div>
         <HistoryChart bare loading={chartQ.isLoading} points={ratioSeries(chartSeries, circle.a, circle.b)} range={range} onRange={setRange} format={compactAmount} label={`${circle.a} in ${circle.b}`} empty={chartQ.isPending ? "Loading the price history…" : "CoinGecko has no price history for this pair yet."} note={chartQ.data?.thin?.length ? "Thinly traded right now: this shows the latest prices available, not a full range." : undefined} />
       </Card>

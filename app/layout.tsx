@@ -4,6 +4,7 @@ import { SessionProvider } from "@/components/wallet/session-provider";
 import { QueryProvider } from "@/provider/query-provider";
 import { ThemeProvider } from "@/components/shell/theme-provider";
 import { ToastProvider } from "@/components/shell/toast-provider";
+import { RAIL_BOOT_SCRIPT } from "@/lib/shell/rail";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme/theme";
 import "./globals.css";
 
@@ -41,9 +42,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} group/app`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: RAIL_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SW_REGISTER }} />
       </head>
       <body>

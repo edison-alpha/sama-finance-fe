@@ -1,5 +1,5 @@
 import { onGet } from "@/services/api";
-import type { IdxActivity, IdxAddress, IdxCircle, IdxCircleDetail, IdxChart, IdxCoin, IdxNews, IdxPage, IdxPricebook, IdxSol, IdxRound, IdxRoundDetail, IdxStats, IdxTx, IdxTxDetail, IdxVolume } from "../types/indexer";
+import type { IdxActivity, IdxAddress, IdxCircle, IdxCircleDetail, IdxChart, IdxCoin, IdxNews, IdxOhlc, IdxPage, IdxPricebook, IdxSol, IdxRound, IdxRoundDetail, IdxStats, IdxTx, IdxTxDetail, IdxVolume } from "../types/indexer";
 
 const o = (signal?: AbortSignal, params?: Record<string, string | number | undefined>) => ({ signal, params });
 
@@ -16,5 +16,6 @@ export const getVolume = (hours: number, signal?: AbortSignal) => onGet<IdxVolum
 export const getPricebook = (hours: number, signal?: AbortSignal) => onGet<IdxPricebook>("/idx/pricebook", o(signal, { hours }));
 export const getSol = (signal?: AbortSignal) => onGet<IdxSol>("/idx/sol", o(signal));
 export const getChart = (symbols: string[], days: number, signal?: AbortSignal) => onGet<IdxChart>("/idx/chart", o(signal, { symbols: symbols.join(","), days }));
+export const getOhlc = (symbols: string[], days: number, signal?: AbortSignal) => onGet<IdxOhlc>("/idx/ohlc", o(signal, { symbols: symbols.join(","), days }));
 export const getCoin = (symbol: string, signal?: AbortSignal) => onGet<IdxCoin | null>("/idx/coin", o(signal, { symbol }));
 export const getNews = (symbol: string, signal?: AbortSignal) => onGet<IdxNews>("/idx/news", o(signal, { symbol, limit: 5 }));
