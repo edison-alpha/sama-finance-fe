@@ -11,9 +11,15 @@ import { BATCH_MINUTES } from "@/modules/swap/constants/swap";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import type { Asset, Quote, SwapMode } from "@/modules/swap/types/swap";
 import { AmountBox, FlipButton } from "@/modules/swap/components/amount-box";
-import { ReviewModal } from "@/modules/swap/components/review-modal";
 import { SwapDetails } from "@/modules/swap/components/swap-details";
 import { TokenPicker } from "@/modules/swap/components/token-picker";
+import { describeTxError } from "@/lib/tx-error";
+import { useToast } from "@/components/shell/toast-provider";
+import { Spinner } from "@/components/ui/spinner";
+import { signingStore, useSigning } from "@/modules/match/utils/signing";
+import { useAssets } from "@/modules/assets/components/assets-provider";
+import { useMatch } from "@/modules/match/components/match-provider";
+import { submitOrder } from "@/modules/swap/utils/submit-order";
 
 type Side = "from" | "to";
 
@@ -39,10 +45,13 @@ const priceOf = (assets: Asset[], symbol: string): number => assets.find((a) => 
 
 /** The order pane: sell box, receive box, rate, details, and the one call to action. */
 export function SwapForm({ assets, quote, balance, sellText, receiveText, detailsOpen, onToggleDetails, liveColumnHidden, onToggleLiveColumn, onEdit, onMax, onFlip, onPickToken, now }: Props) {
-  const { ready, address, signIn } = useSession();
+  const { ready, address, signIn, signAndSend } = useSession();
+  const toast = useToast();
+  const match = useMatch();
+  const { bySymbol } = useAssets();
   const job = useJob("swap");
   const [picker, setPicker] = useState<Side | null>(null);
-  const [reviewing, setReviewing] = useState(false);
+  const { mine: signing, other: otherSigning, status } = useSigning("swap");
   const [inverted, setInverted] = useState(false);
 
   const { from, to } = quote;
@@ -50,11 +59,38 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
   const rateText = inverted ? `1 ${tokenLabel(to)} = ${compactAmount(1 / quote.rate)} ${tokenLabel(from)}` : `1 ${tokenLabel(from)} = ${compactAmount(quote.rate)} ${tokenLabel(to)}`;
   const connected = ready && !!address;
 
+/** Signs the order right from the button; the button shows where it is, there is no second screen. */
+  async function sign() {
+    if (signingStore.get() || !address) return;
+    signingStore.set({ kind: "swap", status: "Confirm in your wallet…" });
+    try {
+      const placed = await submitOrder(quote, { address, signAndSend, bySymbol, onStatus: (text) => signingStore.set({ kind: "swap", status: text }) });
+      match.start(
+        {
+          kind: "swap",
+          from: quote.from,
+          to: quote.to,
+          amount: quote.sell,
+          minReceive: quote.minReceive,
+          rate: quote.rate,
+          priceTo: quote.usd / (quote.sell * quote.rate) || 0,
+          circleName: `${quote.from} · ${quote.to}`,
+          circleId: [quote.from, quote.to].sort().join("-").toLowerCase(),
+        },
+        { placed: [placed] },
+      );
+    } catch (e) {
+      toast.show(describeTxError(e), { error: true });
+    } finally {
+      signingStore.set(null);
+    }
+  }
+
   const cta: { label: string; tone: CtaTone; disabled: boolean; onClick?: () => void } = !connected
     ? { label: ready ? "Connect wallet" : "Loading…", tone: "primary", disabled: !ready, onClick: signIn }
     : quote.error
       ? { label: quote.error, tone: overBalance ? "bad" : "off", disabled: true }
-      : { label: "Sign and swap", tone: "primary", disabled: false, onClick: () => setReviewing(true) };
+      : { label: "Swap", tone: "primary", disabled: false, onClick: sign };
 
   const note = !connected ? (
     "Connect a Solana wallet to swap."
@@ -94,8 +130,15 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
         <JobCta job={job} />
       ) : (
         <>
-          <Cta tone={cta.tone} disabled={cta.disabled} onClick={cta.onClick}>
-            {cta.label}
+          <Cta tone={signing ? "busy" : cta.tone} disabled={cta.disabled || signing || otherSigning} aria-busy={signing} onClick={cta.onClick}>
+            {signing ? (
+              <>
+                <Spinner />
+                {status || "Working…"}
+              </>
+            ) : (
+              cta.label
+            )}
           </Cta>
           <Note>{note}</Note>
         </>
@@ -111,7 +154,6 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
           onPick={(symbol) => onPickToken(picker, symbol)}
         />
       )}
-      {reviewing && <ReviewModal quote={quote} onClose={() => setReviewing(false)} />}
     </>
   );
 }

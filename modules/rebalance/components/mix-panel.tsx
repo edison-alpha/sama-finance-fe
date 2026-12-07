@@ -49,10 +49,10 @@ function AllocRow({ row, scale }: { row: DriftRow; scale: number }) {
 
 const list = (rows: DriftRow[]) => (rows.length ? rows.slice(0, 2).map((r) => tokenLabel(r.symbol)).join(", ") + (rows.length > 2 ? ` +${rows.length - 2}` : "") : "None");
 
-type Props = { rows: DriftRow[]; off: number; info: RebalanceInfo; hasTrades: boolean; lastRebalanced: string; now: number; onEditTarget: () => void };
+type Props = { rows: DriftRow[]; off: number; info: RebalanceInfo; hasTrades: boolean; breached: boolean; lastRebalanced: string; now: number; onEditTarget: () => void };
 
 /** Left column of Rebalance: the title, and how the mix compares with the target. */
-export function MixPanel({ rows, off, info, hasTrades, lastRebalanced, now, onEditTarget }: Props) {
+export function MixPanel({ rows, off, info, hasTrades, breached, lastRebalanced, now, onEditTarget }: Props) {
   const furthest = rows.reduce((m, r) => (Math.abs(r.diff) > Math.abs(m.diff) ? r : m), rows[0]!);
   const gap = Math.round(Math.abs(furthest.diff));
   const scale = Math.max(50, Math.ceil(Math.max(...rows.map((r) => Math.max(r.current, r.target))) / 10) * 10);
@@ -66,7 +66,7 @@ export function MixPanel({ rows, off, info, hasTrades, lastRebalanced, now, onEd
       <TitleRow
         symbols={symbols}
         title="Rebalance to your target"
-        badge={<Badge tone={needs ? "warn" : "busy"}>{needs ? "Needs a rebalance" : "On target"}</Badge>}
+        badge={<Badge tone={breached ? "warn" : needs ? "steady" : "busy"}>{breached ? "Rebalance recommended" : needs ? "Inside your band" : "On target"}</Badge>}
         action={<PillButton onClick={onEditTarget}>Edit target</PillButton>}
       >
         {info.pairs.length ? `Your trades join ${info.circles} Circle${info.circles > 1 ? "s" : ""} with ${info.people} people in them right now` : "Nothing to trade right now."}

@@ -7,7 +7,7 @@ import { tokenLabel } from "@/modules/swap/utils/quote";
 
 const STATUS: Record<PairLeg["stats"]["status"], string> = { busy: "Busy", steady: "Steady", quiet: "Quiet", none: "New" };
 
-/** The Circles a rebalance would join, with the share of each trade likely to match. */
+/** The Circles a rebalance would join: one sealed order each. How much matches is only known once the round settles. */
 export function CirclesJoined({ pairs }: { pairs: PairLeg[] }) {
   return (
     <Card className="px-4 pt-4 pb-2.5">
@@ -25,7 +25,7 @@ export function CirclesJoined({ pairs }: { pairs: PairLeg[] }) {
               }
               title={`${tokenLabel(p.a)} → ${tokenLabel(p.b)} · ${money(p.usd)}`}
               detail={p.stats.status === "none" ? "No Circle yet · your trade opens one" : `${STATUS[p.stats.status]} · ${p.stats.people} people`}
-              trail={`${p.low}–${p.high}%`}
+              trail="Sealed order"
             />
           ))}
           <ListRow

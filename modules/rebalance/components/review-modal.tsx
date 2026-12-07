@@ -17,7 +17,7 @@ import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { submitRebalance } from "@/modules/rebalance/utils/submit-rebalance";
 
-/** Review sheet and wallet prompt for a rebalance. One signature covers every trade. */
+/** Review sheet and wallet prompt for a rebalance. Each sealed order takes one wallet signature. */
 export function RebalanceReviewModal({ plan, onClose }: { plan: RebalancePlan; onClose: () => void }) {
   const [signing, setSigning] = useState(false);
   return (
@@ -50,7 +50,7 @@ function Body({ plan, signing, setSigning }: { plan: RebalancePlan; signing: boo
     }
   }
 
-  if (signing) return <WaitState title="Confirm in your wallet…" hint={status || `Placing ${plan.trades.length} trades`} />;
+  if (signing) return <WaitState title="Confirm in your wallet…" hint={status || `Placing ${plan.orders.length} order${plan.orders.length === 1 ? "" : "s"}`} />;
 
   return (
     <>
@@ -61,13 +61,14 @@ function Body({ plan, signing, setSigning }: { plan: RebalancePlan; signing: boo
             <b>
               {t.side === "sell" ? "Sell" : "Buy"} {tokenAmountPrecise(t.units, t.symbol)} {tokenLabel(t.symbol)}
             </b>
-            <small className="block text-t3">Circle {t.circleName}</small>
+            <small className="block text-t3">{plan.orders.filter((o) => o.from === t.symbol || o.to === t.symbol).map((o) => `${tokenLabel(o.from)} → ${tokenLabel(o.to)}`).join(" · ")}</small>
           </span>
           <b className="tabular-nums">{money(t.usd)}</b>
         </div>
       ))}
       <div className="my-3.5">
         <KeyValue label="Total traded">{money(plan.total)}</KeyValue>
+        <KeyValue label="Orders">{`${plan.orders.length} sealed, one signature each`}</KeyValue>
         <KeyValue label="Minimum value after">{money(plan.minAfter)}</KeyValue>
         <KeyValue label="Settles">When the current round closes</KeyValue>
         <KeyValue label="Price guard">Max {PRICE_GUARD_PCT.toFixed(1)}% from the reference price</KeyValue>

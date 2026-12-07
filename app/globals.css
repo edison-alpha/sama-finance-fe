@@ -101,3 +101,4 @@
 .sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--t1) 7%, transparent), transparent); animation: sk-sweep 1.4s ease-in-out infinite; }
 .sk-line { animation: sk-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } .sk-line { animation: none; } }
+

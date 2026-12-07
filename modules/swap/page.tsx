@@ -20,6 +20,7 @@ import { shortAddress } from "@/lib/format";
 import type { PairStats } from "@/modules/swap/types/swap";
 import type { RecentMatch } from "@/modules/market/constants/pairs";
 import { SwapForm } from "@/modules/swap/components/swap-form";
+import { TopPicks } from "@/modules/swap/components/top-picks";
 
 type Draft = { from: string; to: string; amount: string; mode: SwapMode };
 const INITIAL: Draft = { from: "NVDAX", to: "TSLAX", amount: "0.50", mode: "in" };
@@ -101,6 +102,14 @@ export default function SwapScreen({ from, to }: { from?: string; to?: string })
           }
           now={now}
         />
+        {liveHidden && (
+          <TopPicks
+            onPick={(symbol) =>
+              // The pick becomes the token you receive; picking the one you are selling flips the pair instead.
+              setDraft((d) => (symbol === d.to ? d : symbol === d.from ? { ...d, from: d.to, to: d.from } : { ...d, to: symbol }))
+            }
+          />
+        )}
       </OrderPane>
     </TradeGrid>
   );

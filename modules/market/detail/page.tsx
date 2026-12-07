@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KeyValue } from "@/components/ui/key-value";
 import { money, tokenAmountPrecise } from "@/lib/format";
+import { useState } from "react";
 import { useCircles } from "@/modules/circles/hooks/useCircles";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
@@ -16,12 +17,18 @@ import { tokenLabel } from "@/modules/swap/utils/quote";
 import { StockAbout } from "../components/stock-about";
 import { StockChart } from "../components/stock-chart";
 import { StockFundamentals } from "../components/stock-fundamentals";
+import { StockFinancials, StockKeyStats, StockSignals } from "../components/stock-key-stats";
+import { StockAnalysts } from "../components/stock-analysts";
+import { StockGlance, type StockTab } from "../components/stock-glance";
+import { StockTabs } from "../components/stock-tabs";
+import { FUNDAMENTALS_MAP } from "@/modules/rebalance/utils/fundamentals-map";
 import { StockNews } from "../components/stock-news";
 import { StockCircles, StockStats } from "../components/stock-side";
 import { cx } from "@/utils/cx";
 
 /** The `/markets/[symbol]` screen: price chart, about, and the Circles and stats around it. */
 export default function StockPage({ symbol }: { symbol: string }) {
+  const [tab, setTab] = useState<StockTab>("overview");
   const { balanceOf } = usePortfolio();
   const { bySymbol, isLoading } = useAssets();
   const { circles: allCircles } = useCircles();
@@ -79,6 +86,7 @@ export default function StockPage({ symbol }: { symbol: string }) {
 
   const held = balanceOf(stock.symbol);
   const circles = allCircles.filter((c) => c.a === stock.symbol || c.b === stock.symbol).slice(0, 8);
+  const tabs: StockTab[] = ["overview", "stats", "analysis", ...(stock.symbol.toUpperCase() in FUNDAMENTALS_MAP ? (["company"] as StockTab[]) : []), "news"];
 
   return (
     <div className="mx-auto w-full max-w-300">
@@ -105,13 +113,33 @@ export default function StockPage({ symbol }: { symbol: string }) {
         </div>
       </div>
       <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-4 max-[900px]:grid-cols-1">
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <StockChart stock={stock} />
-          <StockAbout stock={stock} circles={circles} />
-          <StockFundamentals symbol={stock.symbol} />
-          <StockNews symbol={stock.symbol} />
+          <StockTabs tabs={tabs} value={tab} onChange={setTab} />
+          <div id="stock-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
+            {tab === "overview" && (
+              <>
+                <StockGlance symbol={stock.symbol} livePrice={stock.price} onOpen={setTab} />
+                <StockAbout stock={stock} circles={circles} />
+              </>
+            )}
+            {tab === "stats" && (
+              <>
+                <StockKeyStats symbol={stock.symbol} livePrice={stock.price} />
+                <StockFundamentals symbol={stock.symbol} />
+              </>
+            )}
+            {tab === "analysis" && (
+              <>
+                <StockSignals symbol={stock.symbol} />
+                <StockAnalysts symbol={stock.symbol} livePrice={stock.price} />
+              </>
+            )}
+            {tab === "company" && <StockFinancials symbol={stock.symbol} />}
+            {tab === "news" && <StockNews symbol={stock.symbol} />}
+          </div>
         </div>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 min-[901px]:sticky min-[901px]:top-6">
           <StockStats stock={stock} held={held} />
           <StockCircles symbol={stock.symbol} circles={circles} />
         </div>
