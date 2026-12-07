@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ShowMore } from "@/modules/explorer/components/show-more";
 import { useSession } from "@/components/wallet/session-context";
-import { useFetchActivity } from "@/modules/indexer/hooks/useIndexer";
 import { Icon } from "@/components/icons/icon";
 import { buttonClass } from "@/components/ui/button";
 import { CreateCircleModal } from "./components/create-circle-modal";
@@ -28,9 +27,8 @@ export default function CirclesPage() {
 
   const { circles: all, isPending } = useCircles();
   const { address } = useSession();
-  const mineIds = new Set((useFetchActivity(address).data ?? []).map((a) => a.circle));
-  // "Your pairs" are the Circles this wallet has settled in, from the indexer.
-  const CIRCLES = useMemo(() => all.map((c) => ({ ...c, mine: mineIds.has(c.id) })), [all, address, mineIds.size]);
+  // "Your pairs" are the Circles this wallet created: the indexer records the payer of each creation fee.
+  const CIRCLES = useMemo(() => all.map((c) => ({ ...c, mine: !!address && c.creator === address })), [all, address]);
   const [shown, setShown] = useState(60);
   useEffect(() => setShown(60), [tab, sort]);
   const list = useMemo(() => sortCircles(filterCircles(CIRCLES, tab), sort), [CIRCLES, tab, sort]);
@@ -59,7 +57,7 @@ export default function CirclesPage() {
         <OpeningSoon circles={opening} loading={opening.loading} />
       </div>
       <CirclesToolbar tab={tab} onTab={setTab} counts={{ all: CIRCLES.length, yours: CIRCLES.filter((c) => c.mine).length }} sort={sort} onSort={setSort} view={view} onView={setView} />
-      {isPending ? <SkeletonList rows={8} /> : list.length ? <><CircleList circles={list.slice(0, shown)} view={view} /><ShowMore shown={Math.min(shown, list.length)} total={list.length} onMore={() => setShown((n) => n + 60)} /></> : <p className="py-6 text-t3">No pairs yet.</p>}
+      {isPending ? <SkeletonList rows={8} /> : list.length ? <><CircleList circles={list.slice(0, shown)} view={view} /><ShowMore shown={Math.min(shown, list.length)} total={list.length} onMore={() => setShown((n) => n + 60)} /></> : <p className="py-6 text-t3">{tab === "yours" ? "You have not created a Circle yet. Press Create a Circle to open one." : "No pairs yet."}</p>}
       {creating && <CreateCircleModal existing={new Set(all.map((c) => c.id))} onClose={() => setCreating(false)} />}
     </div>
   );

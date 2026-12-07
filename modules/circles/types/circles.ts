@@ -26,8 +26,10 @@ export type Circle = {
   lastMinutes: number;
   /** People waiting for the next round. */
   waiting: number;
-  /** The signed-in wallet has swapped in this Circle. */
+  /** The signed-in wallet created this Circle (paid the creation fee). */
   mine: boolean;
+  /** Wallet that created it; null for Circles that opened by themselves from a first match. */
+  creator: string | null;
   /** The wallet has an open order in it right now. */
   open: boolean;
   /** Three-token ring this Circle also joins, when there is one. */

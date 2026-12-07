@@ -20,6 +20,7 @@ export const toCircle = (c: IdxCircle, now: number): Circle => ({
   lastMinutes: Math.max(0, Math.round((now - c.last_at) / 60000)),
   waiting: 0,
   mine: false,
+  creator: c.creator?.address ?? null,
   open: false,
 });
 

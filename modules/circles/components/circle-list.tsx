@@ -35,7 +35,7 @@ function Table({ circles }: { circles: Circle[] }) {
             <TokenStack symbols={[c.a, c.b]} size={32} overlap="-ml-2.5" ring="ring-s1" />
             <span className="flex flex-col leading-tight">
               <b className="font-semibold">{title(c)}</b>
-              <small className={cx("text-xs", c.mine ? "text-act" : "text-t3")}>{c.mine ? "Your pair" : `${c.waiting} waiting`}</small>
+              <small className={cx("text-xs", c.mine ? "text-act" : "text-t3")}>{c.mine ? "Created by you" : `${c.waiting} waiting`}</small>
             </span>
           </span>
           <span className="max-[600px]:hidden"><CircleBadge status={c.status} /></span>
