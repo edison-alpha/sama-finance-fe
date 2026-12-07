@@ -4,8 +4,10 @@ export type FaucetResult = { address: string; minted: { symbol: string; label: s
 
 export type FaucetInfo = {
   defaults: string[];
-  stockUnits: number;
-  usdcUnits: number;
+  /** Whole tokens one claim gives, per upper-case symbol. A stock with no price right now is absent and cannot be claimed. */
+  amounts: Record<string, number>;
+  /** Dollar value of one stock claim. */
+  stockUsd: number;
   /** True when the server demands a Cloudflare Turnstile token with every claim. */
   humanCheck: boolean;
   limits: { walletCooldownS: number; perIpPerDay: number; globalPerDay: number };
@@ -31,12 +33,12 @@ export async function getFaucetInfo(address: string, signal?: AbortSignal): Prom
   const raw = (await res.json()) as Partial<FaucetInfo>;
   return {
     defaults: raw.defaults ?? [],
-    stockUnits: raw.stockUnits ?? 10,
-    usdcUnits: raw.usdcUnits ?? 10_000,
+    amounts: raw.amounts ?? {},
+    stockUsd: raw.stockUsd ?? 10,
     humanCheck: raw.humanCheck ?? false,
-    limits: { walletCooldownS: raw.limits?.walletCooldownS ?? 86_400, perIpPerDay: raw.limits?.perIpPerDay ?? 30, globalPerDay: raw.limits?.globalPerDay ?? 3000 },
+    limits: { walletCooldownS: raw.limits?.walletCooldownS ?? 86_400, perIpPerDay: raw.limits?.perIpPerDay ?? 10, globalPerDay: raw.limits?.globalPerDay ?? 300 },
     cooldowns: raw.cooldowns ?? {},
-    remainingToday: raw.remainingToday ?? raw.limits?.globalPerDay ?? 3000,
+    remainingToday: raw.remainingToday ?? raw.limits?.globalPerDay ?? 300,
   };
 }
 

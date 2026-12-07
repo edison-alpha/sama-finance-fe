@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SkeletonList } from "@/components/ui/skeleton";
 import { TokenLogo } from "@/components/token/token-logo";
 import { useSession } from "@/components/wallet/session-context";
 import { useToast } from "@/components/shell/toast-provider";
@@ -24,7 +23,10 @@ const countdown = (s: number): string => {
   return `${s}s`;
 };
 
-/** The `/faucet` screen: one Claim button per test token, each locked for a day once used. */
+/** 100, 2.5, 0.0556: whole numbers for big amounts, up to 4 decimals for the small share of an expensive stock. */
+const tokens = (n: number): string => (n >= 100 ? nf(n, 0) : String(Number(n.toFixed(4))));
+
+/** The `/faucet` screen: one card per test token, each with its own Claim button, locked for a day once used. */
 export default function FaucetScreen() {
   const { address } = useSession();
   const { assets } = useAssets();
@@ -64,7 +66,7 @@ export default function FaucetScreen() {
     const bySym = new Map(assets.map((a) => [a.symbol.toUpperCase(), a]));
     return info.data.defaults.flatMap((sym) => {
       const a = bySym.get(sym.toUpperCase());
-      return a ? [{ key: sym.toUpperCase(), symbol: a.symbol, label: a.label, name: a.name, amount: a.kind === "cash" ? info.data!.usdcUnits : info.data!.stockUnits }] : [];
+      return a ? [{ key: sym.toUpperCase(), symbol: a.symbol, label: a.label, name: a.name, amount: info.data!.amounts[sym.toUpperCase()] ?? 0 }] : [];
     });
   }, [assets, info.data]);
 
@@ -79,7 +81,7 @@ export default function FaucetScreen() {
           setUntil((u) => ({ ...u, [key]: Date.now() + (r.next_claim_in_s ?? 86_400) * 1000 }));
           setNow(Date.now());
           setLast({ label, amount, sig: r.signatures[0] });
-          toast.show(`Added ${nf(amount, 0)} ${label} to your wallet`);
+          toast.show(`Added ${tokens(amount)} ${label} to your wallet`);
         },
         onError: (e) => {
           if (e instanceof FaucetError && e.retryInS) {
@@ -100,6 +102,8 @@ export default function FaucetScreen() {
     );
   }
 
+  const usdOf = (key: string, amount: number) => (key === "USDC" ? amount : (info.data?.stockUsd ?? 10));
+
   return (
     <div className="mx-auto w-full max-w-250">
       <div className="mb-5 flex items-center gap-4">
@@ -112,80 +116,89 @@ export default function FaucetScreen() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start gap-4 max-[900px]:grid-cols-1">
+      <div className="mb-6 grid grid-cols-2 items-stretch gap-3 max-[760px]:grid-cols-1">
         <Card>
-          <h2 className="mb-2 text-lg font-semibold">Test tokens</h2>
-          {info.isPending ? (
-            <SkeletonList rows={5} />
-          ) : info.isError ? (
-            <p className="py-6 text-center text-sm text-neg">Cannot reach the faucet right now. Try again in a moment.</p>
-          ) : (
-            <ul>
-              {rows.map((r) => {
-                const left = Math.max(0, Math.ceil(((until[r.key] ?? 0) - now) / 1000));
-                const busy = claiming === r.key;
-                const locked = left > 0;
-                const disabled = busy || locked || claim.isPending || soldOut || !humanReady || missingKey;
-                return (
-                  <li key={r.key} className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-hov">
-                    <TokenLogo symbol={r.symbol} size={36} />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <b className="font-semibold">{r.label}</b>
-                      <small className="truncate text-xs text-t3">{r.name}</small>
-                    </span>
-                                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => submit(r.key, r.symbol, r.label, r.amount)}
-                      className={cx(
-                        "inline-flex h-9 min-w-36 shrink-0 px-3 items-center justify-center rounded-xl text-sm font-semibold tabular-nums transition active:scale-[.97] disabled:cursor-not-allowed disabled:active:scale-100",
-                        locked ? "bg-s2 text-t3" : "bg-ac text-acink hover:opacity-90 disabled:bg-s2 disabled:text-t3 disabled:opacity-100",
-                      )}
-                    >
-                      {busy ? "Minting…" : locked ? countdown(left) : soldOut ? "Sold out" : `Claim ${nf(r.amount, 0)} ${r.label}`}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+          <h2 className="text-base font-semibold">Human check</h2>
+          <p className="mt-1 text-[13px] text-t2">{needsCheck ? "Complete the check to unlock the Claim buttons." : "Press Claim on any token."}</p>
+          {needsCheck && siteKey && (
+            <div className="mt-3">
+              <Turnstile siteKey={siteKey} handle={widget} onToken={setToken} onError={setCheckError} />
+              {checkError && <small className="mt-1 block text-neg">{checkError}</small>}
+            </div>
           )}
+          {missingKey && <p className="mt-3 text-[13px] text-neg">The human check is not configured on this site (NEXT_PUBLIC_TURNSTILE_SITE_KEY).</p>}
         </Card>
-
-        <div className="flex flex-col gap-4">
-          <Card>
-            <h2 className="text-lg font-semibold">Human check</h2>
-            <p className="mt-1 text-[13px] text-t2">{needsCheck ? "Complete the check below to unlock the Claim buttons." : "Press Claim on any token."}</p>
-            {needsCheck && siteKey && (
-              <div className="mt-3">
-                <Turnstile siteKey={siteKey} handle={widget} onToken={setToken} onError={setCheckError} />
-                {checkError && <small className="mt-1 block text-neg">{checkError}</small>}
-              </div>
-            )}
-            {missingKey && <p className="mt-3 text-[13px] text-neg">The human check is not configured on this site (NEXT_PUBLIC_TURNSTILE_SITE_KEY).</p>}
-            {claim.isError && <p className="mt-3 text-[13px] text-neg">{claim.error.message}</p>}
-            {last && !claim.isError && (
-              <div className="mt-3 rounded-xl bg-field px-3.5 py-3 text-[13px]">
-                <b className="text-pos">Done.</b> Minted {nf(last.amount, 0)} {last.label}.
-                {last.sig && (
-                  <a href={txUrl(last.sig)} target="_blank" rel="noreferrer" className="ml-2 text-ac hover:underline">
-                    View transaction
-                  </a>
-                )}
-              </div>
-            )}
-          </Card>
-
-          <Card>
-            <h2 className="text-lg font-semibold">Limits</h2>
-            <ul className="mt-2 flex flex-col gap-1.5 text-[13px] text-t2">
-              <li>Each token can be claimed once every {info.data ? Math.round(info.data.limits.walletCooldownS / 3600) : 24} hours per wallet.</li>
-              <li>Up to {info.data?.limits.perIpPerDay ?? 30} claims per network per day.</li>
-              {info.data && <li>{nf(Math.max(0, info.data.remainingToday), 0)} of {nf(info.data.limits.globalPerDay, 0)} daily claims left.</li>}
-              <li>Wallets low on SOL also get a little for fees.</li>
-            </ul>
-          </Card>
-        </div>
+        <Card>
+          <h2 className="text-base font-semibold">Limits</h2>
+          <ul className="mt-2 flex flex-col gap-1.5 text-[13px] text-t2">
+            <li>Each claim is about ${info.data?.stockUsd ?? 10} of a stock, or {tokens(info.data?.amounts.USDC ?? 100)} USDC.</li>
+            <li>Each token once every {info.data ? Math.round(info.data.limits.walletCooldownS / 3600) : 24} hours per wallet.</li>
+            <li>Up to {info.data?.limits.perIpPerDay ?? 10} claims per network per day.</li>
+            {info.data && <li>{nf(Math.max(0, info.data.remainingToday), 0)} of {nf(info.data.limits.globalPerDay, 0)} daily claims left.</li>}
+          </ul>
+        </Card>
       </div>
+
+      {claim.isError && <p className="mb-4 rounded-2xl bg-[color-mix(in_srgb,var(--neg)_12%,transparent)] px-4 py-3 text-[13px] text-neg">{claim.error.message}</p>}
+      {last && !claim.isError && (
+        <p className="mb-4 rounded-2xl bg-[color-mix(in_srgb,var(--pos)_12%,transparent)] px-4 py-3 text-[13px]">
+          <b className="text-pos">Done.</b> Minted {tokens(last.amount)} {last.label} to your wallet.
+          {last.sig && (
+            <a href={txUrl(last.sig)} target="_blank" rel="noreferrer" className="ml-2 text-ac hover:underline">
+              View transaction
+            </a>
+          )}
+        </p>
+      )}
+
+      <h2 className="mb-3 text-lg font-semibold">Pick a token</h2>
+      {info.isPending ? (
+        <div className="grid grid-cols-3 gap-3 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Card key={i} className="h-44 animate-pulse" />
+          ))}
+        </div>
+      ) : info.isError ? (
+        <Card>
+          <p className="py-6 text-center text-sm text-neg">Cannot reach the faucet right now. Try again in a moment.</p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-3 gap-3 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1">
+          {rows.map((r) => {
+            const left = Math.max(0, Math.ceil(((until[r.key] ?? 0) - now) / 1000));
+            const busy = claiming === r.key;
+            const locked = left > 0;
+            const unavailable = r.amount <= 0;
+            const disabled = busy || locked || unavailable || claim.isPending || soldOut || !humanReady || missingKey;
+            return (
+              <Card key={r.key} className={cx("flex flex-col p-4 transition", locked && "opacity-75")}>
+                <div className="flex items-center gap-3">
+                  <TokenLogo symbol={r.symbol} size={44} />
+                  <div className="min-w-0">
+                    <b className="block truncate text-[17px] font-semibold">{r.label}</b>
+                    <small className="block truncate text-xs text-t3">{r.name}</small>
+                  </div>
+                </div>
+                <div className="mt-5 mb-4 rounded-2xl bg-field px-3.5 py-2.5">
+                  <small className="block text-xs text-t3">You get</small>
+                  <b className="text-[15px] font-semibold tabular-nums">{unavailable ? "–" : `≈ $${nf(usdOf(r.key, r.amount), 2)}`}</b>
+                </div>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => submit(r.key, r.symbol, r.label, r.amount)}
+                  className={cx(
+                    "mt-auto inline-flex h-11 w-full items-center justify-center rounded-[14px] px-3 text-[15px] font-semibold tabular-nums transition active:scale-[.98] disabled:cursor-not-allowed disabled:active:scale-100",
+                    locked ? "bg-s2 text-t2" : "bg-ac text-acink hover:opacity-90 disabled:bg-s2 disabled:text-t3 disabled:opacity-100",
+                  )}
+                >
+                  {busy ? "Minting…" : locked ? `Next claim in ${countdown(left)}` : soldOut ? "Sold out" : unavailable ? "Unavailable" : `Claim ${tokens(r.amount)} ${r.label}`}
+                </button>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
