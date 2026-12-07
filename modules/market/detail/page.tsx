@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SkeletonPage } from "@/components/ui/skeleton";
 import { Icon } from "@/components/icons/icon";
 import { TokenLogo } from "@/components/token/token-logo";
 import { buttonClass } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export default function StockPage({ symbol }: { symbol: string }) {
   const found = bySymbol[symbol.toUpperCase()];
   const stock = found && found.kind === "stock" ? { ...found, spark: [] as number[] } : undefined;
 
-  if (isLoading) return null;
+  if (isLoading) return <SkeletonPage rows={4} />;
 
   if (!stock) {
     return (

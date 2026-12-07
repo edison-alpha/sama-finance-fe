@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { useFetchNews } from "@/modules/indexer/hooks/useIndexer";
 
@@ -10,7 +11,9 @@ const ago = (iso: string) => {
 
 /** Latest articles CoinGecko ties to this token. Hidden when there are none, never filled with generic headlines. */
 export function StockNews({ symbol }: { symbol: string }) {
-  const items = useFetchNews(symbol).data ?? [];
+  const newsQ = useFetchNews(symbol);
+  const items = newsQ.data ?? [];
+  if (newsQ.isPending) return <Card><h2 className="mb-3 text-lg font-semibold">News</h2>{[0, 1, 2].map((i) => <div key={i} className="flex items-start gap-3 border-t border-bd py-3 first:border-0"><Skeleton className="h-12 w-16 shrink-0" /><div className="flex flex-1 flex-col gap-2"><Skeleton className="h-3.5 w-full" /><Skeleton className="h-3 w-1/3" /></div></div>)}</Card>;
   if (!items.length) return null;
   return (
     <Card>

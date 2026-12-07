@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { TokenLogo } from "@/components/token/token-logo";
+import { SkeletonPage } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { compactAmount, tokenAmountPrecise } from "@/lib/format";
 import { addressUrl, txUrl } from "@/lib/solana";
@@ -23,10 +24,11 @@ export default function TransactionPage({ id }: { id: string }) {
   const all = q.data?.items ?? [];
   const tx = all.find((t) => t.id === id) ?? (leg == null ? all[0] : undefined) ?? all[0];
 
+  if (!tx && q.isPending) return <SkeletonPage rows={3} />;
   if (!tx) {
     return (
       <div className="mx-auto w-full max-w-300">
-        <ExplorerHeader crumb="Transaction" title={q.isPending ? "Loading transaction…" : "Transaction not found"} sub={q.isPending ? "Reading devnet." : "The indexer has not seen it. Search again below."} />
+        <ExplorerHeader crumb="Transaction" title={"Transaction not found"} sub={"The indexer has not seen it. Search again below."} />
         <ExplorerSearch />
       </div>
     );

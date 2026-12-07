@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { InfoColumn, OrderPane, TradeGrid } from "@/modules/trade/components/trade-layout";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { editableAmount } from "@/lib/format";
@@ -52,11 +53,10 @@ export default function SwapScreen({ from, to }: { from?: string; to?: string })
 
   if (!data || !quote) {
     return (
-      <Card className="mx-auto my-10 max-w-130">
-        <EmptyState icon="swap" title="Swap is waiting for the API">
-          Prices and batch times come from the SAMA API, which is not connected to this build yet.
-        </EmptyState>
-      </Card>
+      <div role="status" aria-label="Loading" className="mx-auto grid w-full max-w-350 grid-cols-[minmax(0,1fr)_380px] gap-x-10 pt-5 narrow:grid-cols-1">
+        <div><Skeleton className="h-8 w-56" /><Skeleton className="mt-3 h-4 w-80 max-w-full" /><Skeleton className="mt-6 h-64 w-full rounded-[20px]" /></div>
+        <Skeleton className="h-96 w-full rounded-[20px] narrow:mt-6" />
+      </div>
     );
   }
 

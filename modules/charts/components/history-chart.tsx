@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { LineChart } from "@/components/charts/line-chart";
 import { Segmented } from "@/components/ui/segmented";
 import { cx } from "@/utils/cx";
@@ -20,6 +21,8 @@ type Props = {
   fill?: boolean;
   /** A short line under the chart, such as a note that trading is thin. */
   note?: string;
+  /** Data is still on its way: show the animated placeholder instead of the empty line. */
+  loading?: boolean;
 };
 
 export function RangeSwitch({ range, onRange }: { range: RangeDays; onRange: (r: RangeDays) => void }) {
@@ -27,7 +30,7 @@ export function RangeSwitch({ range, onRange }: { range: RangeDays; onRange: (r:
 }
 
 /** A range switch and a line chart of real recorded points; no line is drawn from fewer than two. */
-export function HistoryChart({ points, range, onRange, format, label, empty, className, bare, fill, note }: Props) {
+export function HistoryChart({ points, range, onRange, format, label, empty, className, bare, fill, note, loading }: Props) {
   const ok = points.length >= 2;
   const first = points[0]?.v ?? 0, last = points[points.length - 1]?.v ?? 0;
   const up = last >= first;
@@ -38,7 +41,7 @@ export function HistoryChart({ points, range, onRange, format, label, empty, cla
         <RangeSwitch range={range} onRange={onRange} />
       </div>}
       <div className={cx("relative", fill ? "min-h-44 flex-1" : "h-44")}>
-        {ok ? <LineChart data={points.map((p) => p.v)} color={up ? "var(--pos)" : "var(--neg)"} baseline format={format} label={label} /> : <p className="grid h-full place-items-center text-center text-[13px] text-t3">{empty}</p>}
+        {loading && !ok ? <ChartSkeleton /> : ok ? <LineChart data={points.map((p) => p.v)} color={up ? "var(--pos)" : "var(--neg)"} baseline format={format} label={label} /> : <p className="grid h-full place-items-center text-center text-[13px] text-t3">{empty}</p>}
       </div>
       {note && <p className="mt-2 text-[11.5px] text-t3">{note}</p>}
     </div>

@@ -12,6 +12,7 @@ import { money, waitText } from "@/lib/format";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { CircleBadge } from "../components/circle-badge";
 import { ClosedMatches } from "../components/closed-matches";
+import { SkeletonPage } from "@/components/ui/skeleton";
 import { HowMatchingWorks } from "../components/how-matching-works";
 import { useFetchCircle, useFetchChart } from "@/modules/indexer/hooks/useIndexer";
 import { HistoryChart, RangeSwitch } from "@/modules/charts/components/history-chart";
@@ -33,7 +34,7 @@ export default function CirclePage({ id }: { id: string }) {
 
   const circle = detail ? toCircle(detail, now) : null;
 
-  if (q.isPending) return null;
+  if (q.isPending) return <SkeletonPage rows={4} />;
   if (!circle || !detail) {
     return (
       <Card className="mx-auto my-10 max-w-130">
@@ -92,7 +93,7 @@ export default function CirclePage({ id }: { id: string }) {
           </div>
           <RangeSwitch range={range} onRange={setRange} />
         </div>
-        <HistoryChart bare points={ratioSeries(chartSeries, circle.a, circle.b)} range={range} onRange={setRange} format={compactAmount} label={`${circle.a} in ${circle.b}`} empty={chartQ.isPending ? "Loading the price history…" : "CoinGecko has no price history for this pair yet."} note={chartQ.data?.thin?.length ? "Thinly traded right now: this shows the latest prices available, not a full range." : undefined} />
+        <HistoryChart bare loading={chartQ.isLoading} points={ratioSeries(chartSeries, circle.a, circle.b)} range={range} onRange={setRange} format={compactAmount} label={`${circle.a} in ${circle.b}`} empty={chartQ.isPending ? "Loading the price history…" : "CoinGecko has no price history for this pair yet."} note={chartQ.data?.thin?.length ? "Thinly traded right now: this shows the latest prices available, not a full range." : undefined} />
       </Card>
       <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-4 max-[900px]:grid-cols-1">
         <div className="flex flex-col gap-4">

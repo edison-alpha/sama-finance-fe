@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { LineChart } from "@/components/charts/line-chart";
+import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { Card } from "@/components/ui/card";
 import { compactMoney } from "@/lib/format";
 import { useDaily } from "../hooks/useExplorer";
@@ -22,9 +23,11 @@ function Chart({ title, note, data, format }: { title: string; note: string; dat
 
 /** Seven days of matched volume and fills, from the indexer. */
 export function DailyCharts() {
-  const days = useDaily(7).data ?? [];
+  const dailyQ = useDaily(7);
+  const days = dailyQ.data ?? [];
   const volumeSeries = useMemo(() => days.map((d) => d.volume_usd), [days]);
   const txSeries = useMemo(() => days.map((d) => d.fills), [days]);
+  if (dailyQ.isPending) return <div role="status" aria-label="Loading" className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1">{[0, 1].map((i) => <Card key={i}><div className="mb-3 h-6" /><div className="h-40"><ChartSkeleton /></div></Card>)}</div>;
   if (days.length < 2) return null;
   return (
     <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1">

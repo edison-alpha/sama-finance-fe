@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { Icon } from "@/components/icons/icon";
 import Link from "next/link";
 import { TokenLogo } from "@/components/token/token-logo";
@@ -17,7 +18,7 @@ const HIDE_MD = "max-[1100px]:hidden";
 const HIDE_SM = "max-[600px]:hidden";
 
 /** Table of transactions: signature, type, swap, sender, value, saving, round and age. */
-export function TxTable({ txs, empty }: { txs: Tx[]; empty?: string }) {
+export function TxTable({ txs, empty, loading }: { txs: Tx[]; empty?: string; loading?: boolean }) {
   const { address: me } = useSession();
   const isMe = (a: string) => a === me;
   return (
@@ -57,7 +58,8 @@ export function TxTable({ txs, empty }: { txs: Tx[]; empty?: string }) {
           </span>
         </Link>
       ))}
-      {!txs.length && <p className="px-2 py-6 text-t3">{empty ?? "No transactions here yet. New ones show up as they happen."}</p>}
+      {!txs.length && loading && <div role="status" aria-label="Loading">{Array.from({ length: 8 }, (_, i) => <div key={i} className="flex items-center gap-4 border-t border-bd px-2 py-3.5 first:border-0"><Skeleton className="size-8 shrink-0 rounded-full" /><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3.5 flex-1 max-[600px]:hidden" /><Skeleton className="h-3.5 w-16" /></div>)}</div>}
+      {!txs.length && !loading && <p className="px-2 py-6 text-t3">{empty ?? "No transactions here yet. New ones show up as they happen."}</p>}
     </div>
   );
 }

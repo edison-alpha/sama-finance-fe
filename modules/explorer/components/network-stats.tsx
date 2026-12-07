@@ -2,6 +2,7 @@
 
 import type { IconName } from "@/components/icons/icon";
 import { Icon } from "@/components/icons/icon";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { useFetchStats } from "@/modules/indexer/hooks/useIndexer";
 import { useRounds } from "../hooks/useExplorer";
@@ -38,10 +39,12 @@ function StatCard({ icon, label, value, note, rows }: { icon: IconName; label: s
 
 /** Four cards of network figures: transactions, the latest round, matched volume and Circles. */
 export function NetworkStats() {
-  const stats = useFetchStats().data;
+  const statsQ = useFetchStats();
+  const stats = statsQ.data;
   const rounds = useRounds(10).data?.items ?? [];
   const round = rounds[0];
   const dur = rounds.length ? rounds.reduce((s, r) => s + r.duration, 0) / rounds.length : 0;
+  if (statsQ.isPending) return <div role="status" aria-label="Loading" className="grid grid-cols-4 gap-4 max-[1100px]:grid-cols-2 max-[600px]:grid-cols-1">{Array.from({ length: 4 }, (_, i) => <Card key={i} className="flex flex-col gap-3"><div className="flex items-center gap-3"><Skeleton className="size-10 rounded-xl" /><div className="flex flex-col gap-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-5 w-20" /></div></div><div className="grid grid-cols-2 gap-3"><Skeleton className="h-8" /><Skeleton className="h-8" /></div></Card>)}</div>;
   const n = (v?: number) => (v ?? 0).toLocaleString("en-US");
 
   return (

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { clockTime, money } from "@/lib/format";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useRange } from "@/modules/charts/hooks/useRange";
 import { HistoryChart, RangeSwitch } from "@/modules/charts/components/history-chart";
 import { portfolioSeries } from "@/modules/charts/utils/series";
@@ -27,7 +28,7 @@ function EyeToggle() {
 /** Portfolio value, the change over the chosen range and the chart. */
 export function ValueHero({ total, now }: { total: number; now: number }) {
   const mask = useMasked();
-  const { balances } = usePortfolio();
+  const { balances, isLoading } = usePortfolio();
   const { address } = useSession();
   const legs = useFetchActivity(address).data ?? [];
   const [range, setRange] = useRange();
@@ -48,8 +49,9 @@ export function ValueHero({ total, now }: { total: number; now: number }) {
         <EyeToggle />
       </div>
       <div className="mt-1.5 text-[clamp(36px,4.4vw,48px)] leading-[1.15] font-bold tracking-tight tabular-nums max-[600px]:text-4xl">
+        {isLoading && total === 0 ? <Skeleton className="h-11 w-56 max-w-full phone:mx-auto" /> : <>
         {hidden ? mask(text) : text.slice(0, dot)}
-        {!hidden && <span className="text-t3">{text.slice(dot)}</span>}
+        {!hidden && <span className="text-t3">{text.slice(dot)}</span>}</>}
       </div>
       <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-2 text-xs text-t3">
        <div className="flex items-center gap-2">
@@ -61,6 +63,7 @@ export function ValueHero({ total, now }: { total: number; now: number }) {
       <HistoryChart
         className="mt-5 w-full text-left"
         fill
+        loading={chartQ.isLoading}
         points={hidden ? [] : points}
         range={range}
         onRange={setRange}

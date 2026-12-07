@@ -41,7 +41,7 @@ export function PricePanel({ from, to, circle, now }: Props) {
         </div>
         <RangeSwitch range={range} onRange={setRange} />
       </div>
-      <HistoryChart bare className="mt-3.5 mb-4" points={points} range={range} onRange={setRange} format={compactAmount} label={`${from.symbol} in ${to.symbol}`} empty={chart.isPending ? "Loading the price history…" : "CoinGecko has no price history for this pair yet."} note={chart.data?.thin?.length ? "Thinly traded right now: this shows the latest prices available, not a full range." : undefined} />
+      <HistoryChart bare loading={chart.isLoading} className="mt-3.5 mb-4" points={points} range={range} onRange={setRange} format={compactAmount} label={`${from.symbol} in ${to.symbol}`} empty={chart.isPending ? "Loading the price history…" : "CoinGecko has no price history for this pair yet."} note={chart.data?.thin?.length ? "Thinly traded right now: this shows the latest prices available, not a full range." : undefined} />
       <StatGrid stats={stats} />
       <div className="mt-3.5 text-[11.5px] text-t3">Reference price from CoinGecko · history from CoinGecko · {clockTime(now)}</div>
     </Card>

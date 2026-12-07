@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton, SkeletonLines } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { KeyValue } from "@/components/ui/key-value";
 import { money, price } from "@/lib/format";
@@ -15,7 +16,7 @@ const change = (v: number | null) => (v == null ? <span className="text-t3">n/a<
 export function StockFundamentals({ symbol }: { symbol: string }) {
   const q = useFetchCoin(symbol);
   const c = q.data;
-  if (q.isPending) return null;
+  if (q.isPending) return <Card><Skeleton className="h-6 w-36" /><SkeletonLines lines={5} className="mt-4" /></Card>;
   if (!c) return null;
   return (
     <Card>

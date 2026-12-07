@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { useFetchActivity } from "@/modules/indexer/hooks/useIndexer";
@@ -33,7 +33,25 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const balancesQuery = useFetchWalletBalances(address);
   const activityQuery = useFetchActivity(address);
-  const [target, setTarget] = useState<Target>(DEFAULT_TARGET);
+  const [target, setTargetState] = useState<Target>(DEFAULT_TARGET);
+  // The target is the person's own choice of assets and shares; it is kept in this browser, per wallet.
+  const targetKey = address ? `sama-target:${address}` : null;
+  useEffect(() => {
+    if (!targetKey) return;
+    try {
+      const raw = window.localStorage.getItem(targetKey);
+      setTargetState(raw ? (JSON.parse(raw) as Target) : DEFAULT_TARGET);
+    } catch {
+      setTargetState(DEFAULT_TARGET);
+    }
+  }, [targetKey]);
+  const setTarget = useCallback(
+    (t: Target) => {
+      setTargetState(t);
+      if (targetKey) window.localStorage.setItem(targetKey, JSON.stringify(t));
+    },
+    [targetKey],
+  );
 
   const balances = useMemo<Balances>(() => {
     const out: Balances = {};
@@ -65,7 +83,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const value = useMemo<PortfolioApi>(() => {
     const totalUsd = Object.entries(balances).reduce((s, [sym, amt]) => s + amt * priceOf(sym), 0);
     return { balances, activities, target, setTarget, balanceOf: (s) => balances[s] ?? 0, priceOf, refresh, isLoading: !!address && balancesQuery.isPending, totalUsd };
-  }, [balances, activities, target, priceOf, refresh, address, balancesQuery.isPending]);
+  }, [balances, activities, target, setTarget, priceOf, refresh, address, balancesQuery.isPending]);
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
 }

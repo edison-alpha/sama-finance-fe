@@ -2,7 +2,7 @@ import { env } from "@/lib/env";
 
 const base = () => `${env.apiUrl.replace(/\/$/, "")}/v1/bot`;
 
-export type RoundWindow = { batch_no: number | null; open: boolean; closes_in_s: number; phase: string; paused: boolean; tradable: string[] };
+export type RoundWindow = { batch_no: number | null; open: boolean; closes_in_s: number; phase: string; paused: boolean; tradable: string[]; upcoming?: Array<{ a: string; b: string }> };
 
 export async function getWindow(signal?: AbortSignal): Promise<RoundWindow> {
   const res = await fetch(`${base()}/window`, { signal, cache: "no-store" });

@@ -25,8 +25,10 @@ function Section({ title, href, children }: { title: string; href: string; child
 
 /** The `/explorer` screen: search, network figures, daily charts, the latest rounds and transactions. */
 export default function ExplorerPage() {
-  const rounds = useRounds(6).data?.items ?? [];
-  const txs = useFills({ limit: 8 }).data?.items ?? [];
+  const roundsQ = useRounds(6);
+  const fillsQ = useFills({ limit: 8 });
+  const rounds = roundsQ.data?.items ?? [];
+  const txs = fillsQ.data?.items ?? [];
   const round = rounds[0];
   return (
     <div className="mx-auto flex w-full max-w-300 flex-col gap-6">
@@ -50,10 +52,10 @@ export default function ExplorerPage() {
       <NetworkStats />
       <DailyCharts />
       <Section title="Latest rounds" href="/explorer/rounds">
-        <RoundTable rounds={rounds} />
+        <RoundTable rounds={rounds} loading={roundsQ.isPending} />
       </Section>
       <Section title="Latest transactions" href="/explorer/txs">
-        <TxTable txs={txs} />
+        <TxTable txs={txs} loading={fillsQ.isPending} />
       </Section>
       <p className="text-center text-xs text-t3">Live from the SAMA program on Solana devnet.</p>
     </div>

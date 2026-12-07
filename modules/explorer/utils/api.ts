@@ -3,7 +3,7 @@ import type { Round, Tx } from "../types/explorer";
 
 type RawFill = { id: string; sig: string; ts: number; slot: number; round: number; circle: string; kind: "circle" | "ring"; a: string; b: string; third: string | null; qty: number; out: number; usd: number; wallet: string; bot: boolean; counterparties: string[]; failed: boolean };
 type RawRound = { n: number; ts: number; slot: number; signature: string; txCount: number; rings: number; volumeUsd: number; circleIds: string[]; duration: number };
-export type FillQuery = { limit?: number; offset?: number; sig?: string; round?: number; address?: string; token?: string; circle?: string };
+export type FillQuery = { limit?: number; offset?: number; sig?: string; round?: number; address?: string; token?: string; circle?: string; kind?: string };
 export type Daily = { day: string; volume_usd: number; rings: number; fills: number };
 export type SearchRaw = { rounds: { n: number }[]; txs: { sig: string }[]; wallets: { owner: string }[] };
 
@@ -11,7 +11,7 @@ export const toTx = (f: RawFill): Tx => ({ id: f.id, sig: f.sig, ts: f.ts, circl
 export const toRound = (r: RawRound): Round => ({ ...r, savedUsd: 0 });
 
 export const getFills = async (q: FillQuery, signal?: AbortSignal) => {
-  const res = await onGet<{ items: RawFill[]; total: number }>("/idx/fills", { signal, params: { limit: q.limit ?? 50, offset: q.offset ?? 0, sig: q.sig, round: q.round, address: q.address, token: q.token, circle: q.circle } });
+  const res = await onGet<{ items: RawFill[]; total: number }>("/idx/fills", { signal, params: { limit: q.limit ?? 50, offset: q.offset ?? 0, sig: q.sig, round: q.round, address: q.address, token: q.token, circle: q.circle, kind: q.kind && q.kind !== "all" ? q.kind : undefined } });
   return { items: res.data.items.map(toTx), total: res.data.total };
 };
 export const getXRounds = async (limit: number, offset: number, signal?: AbortSignal) => {

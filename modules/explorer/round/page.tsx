@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SkeletonPage } from "@/components/ui/skeleton";
 import { shortAddress } from "@/lib/format";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { Ago } from "../components/badges";
@@ -18,10 +19,11 @@ export default function RoundPage({ n }: { n: number }) {
   const fills = useFills({ round: n, limit: 100 });
   const round = q.data;
 
+  if (!round && q.isPending) return <SkeletonPage rows={4} />;
   if (!round) {
     return (
       <div className="mx-auto w-full max-w-300">
-        <ExplorerHeader crumb="Round" title={q.isPending ? "Loading round…" : "Round not found"} sub={q.isPending ? "Reading devnet." : "No ring settled in this round, or the indexer has not seen it yet."} />
+        <ExplorerHeader crumb="Round" title={"Round not found"} sub={"No ring settled in this round, or the indexer has not seen it yet."} />
         <ExplorerSearch />
       </div>
     );
@@ -63,7 +65,7 @@ export default function RoundPage({ n }: { n: number }) {
         ]}
       />
       <h2 className="mt-6 mb-3 text-lg font-semibold">Transactions in this round</h2>
-      <TxTable txs={txs} />
+      <TxTable txs={txs} loading={fills.isPending} />
     </div>
   );
 }
