@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { InfoColumn, OrderPane, TradeGrid } from "@/modules/trade/components/trade-layout";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { editableAmount } from "@/lib/format";
-import { ASSET_BY_SYMBOL } from "@/modules/market/constants/assets";
 import { useLocalFlag } from "@/lib/hooks/use-local-flag";
 import { slippagePct, useSettings } from "@/modules/settings/utils/settings";
 import { buildQuote } from "@/modules/swap/utils/quote";
@@ -15,10 +15,14 @@ import { OpeningSoon } from "@/modules/circles/components/opening-soon";
 import { PairHeader } from "@/modules/swap/components/pair-header";
 import { PricePanel } from "@/modules/swap/components/price-panel";
 import { RecentMatches } from "@/modules/swap/components/recent-matches";
+import { useFetchCircle } from "@/modules/indexer/hooks/useIndexer";
+import { shortAddress } from "@/lib/format";
+import type { PairStats } from "@/modules/swap/types/swap";
+import type { RecentMatch } from "@/modules/market/constants/pairs";
 import { SwapForm } from "@/modules/swap/components/swap-form";
 
 type Draft = { from: string; to: string; amount: string; mode: SwapMode };
-const INITIAL: Draft = { from: "NVDA", to: "NFLX", amount: "0.80", mode: "in" };
+const INITIAL: Draft = { from: "NVDAX", to: "TSLAX", amount: "0.50", mode: "in" };
 
 /** The `/swap` screen: pair info on the left, the order pane on the right. Owns the form state. */
 export default function SwapScreen({ from, to }: { from?: string; to?: string }) {
@@ -26,30 +30,33 @@ export default function SwapScreen({ from, to }: { from?: string; to?: string })
   // `from` and `to` preselect the pair when a screen links here, such as the stock page.
   const [draft, setDraft] = useState<Draft>(() => ({
     ...INITIAL,
-    from: from && from !== to && ASSET_BY_SYMBOL[from] ? from : INITIAL.from,
-    to: to && to !== from && ASSET_BY_SYMBOL[to] ? to : INITIAL.to,
+    from: from && from !== to ? from : INITIAL.from,
+    to: to && to !== from ? to : INITIAL.to,
   }));
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [liveHidden, setLiveHidden] = useLocalFlag("swapLiveHidden");
   // One timestamp per render pass keeps every "as of" label on the screen consistent.
   const now = useMemo(() => Date.now(), []);
 
+  const circleId = [draft.from, draft.to].map((x) => x.toLowerCase()).sort().join("-");
+  const circle = useFetchCircle(circleId).data;
+  const pair = useMemo<PairStats>(() => (circle ? { status: circle.fills_24h >= 6 ? "busy" : circle.fills_24h >= 2 ? "steady" : "quiet", people: circle.people, agents: 0, matched24h: circle.volume_24h_usd, swapsMatched: circle.fills, avgSavedPct: 0, waitSeconds: 0 } : { status: "none", people: 0, agents: 0, matched24h: 0, swapsMatched: 0, avgSavedPct: 0, waitSeconds: 0 }), [circle]);
+  const recent = useMemo<RecentMatch[]>(() => (circle?.matches ?? []).slice(0, 8).map((m, i) => ({ id: m.sig + i, kind: "match" as const, title: `${m.sell} sold for ${m.buy}, ${m.usd.toLocaleString("en-US", { maximumFractionDigits: 0 })}`, detail: `round ${m.round} · ${shortAddress(m.owner, 4, 4)}`, at: m.ts })), [circle]);
   const settings = useSettings();
   const quote = useMemo(() => {
     if (!data) return null;
     return buildQuote(
       { from: draft.from, to: draft.to, amount: draft.amount, mode: draft.mode, slippagePct: slippagePct(settings) },
-      { price: (s) => data.bySymbol[s]?.price ?? 0, balance: data.balance, pair: data.pairStats(draft.from, draft.to) },
+      { price: (s) => data.bySymbol[s]?.price ?? 0, balance: data.balance, pair },
     );
-  }, [data, draft, settings]);
+  }, [data, draft, settings, pair]);
 
   if (!data || !quote) {
     return (
-      <Card className="mx-auto my-10 max-w-130">
-        <EmptyState icon="swap" title="Swap is waiting for the API">
-          Prices and batch times come from the SAMA API, which is not connected to this build yet.
-        </EmptyState>
-      </Card>
+      <div role="status" aria-label="Loading" className="mx-auto grid w-full max-w-350 grid-cols-[minmax(0,1fr)_380px] gap-x-10 pt-5 narrow:grid-cols-1">
+        <div><Skeleton className="h-8 w-56" /><Skeleton className="mt-3 h-4 w-80 max-w-full" /><Skeleton className="mt-6 h-64 w-full rounded-[20px]" /></div>
+        <Skeleton className="h-96 w-full rounded-[20px] narrow:mt-6" />
+      </div>
     );
   }
 
@@ -63,10 +70,10 @@ export default function SwapScreen({ from, to }: { from?: string; to?: string })
     <TradeGrid solo={liveHidden}>
       {!liveHidden && (
         <InfoColumn>
-          <PairHeader from={draft.from} to={draft.to} pair={quote.pair} />
-          <PricePanel from={fromAsset} to={toAsset} pair={quote.pair} now={now} />
+          <PairHeader from={draft.from} to={draft.to} pair={pair} />
+          <PricePanel from={fromAsset} to={toAsset} circle={circle} now={now} />
           <div className="mt-4 grid grid-cols-2 gap-4 max-[600px]:grid-cols-1">
-            <RecentMatches matches={data.recentMatches(draft.from, draft.to, now)} />
+            <RecentMatches matches={recent} />
             <OpeningSoon circles={data.openingSoon} />
           </div>
         </InfoColumn>

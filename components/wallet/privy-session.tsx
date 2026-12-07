@@ -35,7 +35,7 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
       config={{
         appearance: { theme: dark ? "dark" : "light", accentColor: "#ff7a4a", walletChainType: "solana-only", logo: "/sama-brand-logo-ORI.svg" },
         loginMethods: ["email", "wallet"],
-        embeddedWallets: { solana: { createOnLogin: "users-without-wallets" } },
+        embeddedWallets: { showWalletUIs: false, solana: { createOnLogin: "users-without-wallets" } },
         externalWallets: { solana: { connectors: solanaConnectors } },
         solana: { rpcs },
       }}
@@ -91,7 +91,7 @@ function Bridge({ children }: { children: React.ReactNode }) {
       signOut: () => void logout(),
       signAndSend: async (transaction) => {
         if (!wallet) throw new Error("Connect your wallet first.");
-        const { signature } = await signAndSendTransaction({ transaction, wallet, chain: SOLANA_CHAIN });
+        const { signature } = await signAndSendTransaction({ transaction, wallet, chain: SOLANA_CHAIN, options: { uiOptions: { showWalletUIs: false } } });
         return toBase58(signature);
       },
       apiStatus,

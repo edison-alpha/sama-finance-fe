@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useOpeningSoon } from "@/modules/circles/hooks/useOpeningSoon";
 import { OpeningSoon } from "@/modules/circles/components/opening-soon";
 import { JobCta, useJob } from "@/modules/match/components/job-cta";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
@@ -29,6 +30,7 @@ import { TradesList } from "@/modules/rebalance/components/trades-list";
 
 /** The `/rebalance` screen: how the mix compares with the target on the left, the trades to fix it on the right. */
 export default function RebalanceScreen() {
+  const opening = useOpeningSoon();
   const { balances, target, setTarget, activities, priceOf } = usePortfolio();
   const { ready, address, signIn } = useSession();
   const job = useJob("rebalance");
@@ -76,7 +78,7 @@ export default function RebalanceScreen() {
           <MixPanel rows={rows} off={totalDrift(rows)} info={info} hasTrades={hasTrades} lastRebalanced={last ? relativeTime(last.ts, now) : "Never"} now={now} onEditTarget={() => setEditing(true)} />
           <div className="mt-4 grid grid-cols-2 gap-4 max-[600px]:grid-cols-1">
             <CirclesJoined pairs={info.pairs} />
-            <OpeningSoon circles={[]} />
+            <OpeningSoon circles={opening} />
           </div>
         </InfoColumn>
       )}

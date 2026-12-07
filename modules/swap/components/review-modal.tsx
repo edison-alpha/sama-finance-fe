@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { KeyValue } from "@/components/ui/key-value";
 import { TitledModal, WaitState, useDismiss } from "@/components/ui/modal";
 import { nf, tokenAmountPrecise } from "@/lib/format";
-import { BATCH_MINUTES, PRICE_GUARD_PCT } from "@/modules/swap/constants/swap";
+import { PRICE_GUARD_PCT } from "@/modules/swap/constants/swap";
 import { FEE_RATE, tokenLabel } from "@/modules/swap/utils/quote";
+import { useSession } from "@/components/wallet/session-context";
+import { useAssets } from "@/modules/assets/components/assets-provider";
 import { submitOrder } from "@/modules/swap/utils/submit-order";
 import type { Quote } from "@/modules/swap/types/swap";
 
@@ -44,12 +46,16 @@ function ReviewBody({ quote, signing, setSigning }: { quote: Quote; signing: boo
   const toast = useToast();
   const match = useMatch();
   const dismiss = useDismiss();
+  const { address, signAndSend } = useSession();
+  const { bySymbol } = useAssets();
+  const [status, setStatus] = useState("");
   const route = quote.pair.status === "none" ? "Open matching" : `Circle ${quote.from} · ${quote.to}`;
 
   async function sign() {
     setSigning(true);
     try {
-      await submitOrder(quote);
+      if (!address) throw new Error("Connect your wallet first.");
+      const placed = await submitOrder(quote, { address, signAndSend, bySymbol, onStatus: setStatus });
       match.start({
         kind: "swap",
         from: quote.from,
@@ -60,7 +66,7 @@ function ReviewBody({ quote, signing, setSigning }: { quote: Quote; signing: boo
         priceTo: quote.usd / (quote.sell * quote.rate) || 0,
         circleName: `${quote.from} · ${quote.to}`,
         circleId: [quote.from, quote.to].sort().join("-").toLowerCase(),
-      });
+      }, { placed: [placed] });
       setSigning(false);
       dismiss();
     } catch (e) {
@@ -69,7 +75,7 @@ function ReviewBody({ quote, signing, setSigning }: { quote: Quote; signing: boo
     }
   }
 
-  if (signing) return <WaitState title="Confirm in your wallet…" hint={`Signing ${nf(quote.sell, 2)} ${tokenLabel(quote.from)} for ${tokenLabel(quote.to)}`} />;
+  if (signing) return <WaitState title="Confirm in your wallet…" hint={status || `Signing ${nf(quote.sell, 2)} ${tokenLabel(quote.from)} for ${tokenLabel(quote.to)}`} />;
 
   return (
     <>
@@ -84,15 +90,15 @@ function ReviewBody({ quote, signing, setSigning }: { quote: Quote; signing: boo
         <KeyValue label="Minimum received">
           {tokenAmountPrecise(quote.minReceive, quote.to)} {tokenLabel(quote.to)}
         </KeyValue>
-        <KeyValue label="Route">{route}, then Jupiter</KeyValue>
-        <KeyValue label="Max wait">{BATCH_MINUTES} min</KeyValue>
+        <KeyValue label="Route">{route}</KeyValue>
+        <KeyValue label="Round">Settles when the current round closes</KeyValue>
         <KeyValue label="Price guard">Max {PRICE_GUARD_PCT.toFixed(1)}% from the reference price</KeyValue>
         <KeyValue label="SAMA fee">{(FEE_RATE * 100).toFixed(2)}% on the matched part only</KeyValue>
       </div>
       <Button variant="primary" wide onClick={sign}>
         Sign and swap
       </Button>
-      <p className="mt-2.5 text-center text-[13px] text-t3">One signature covers matching and the Jupiter fill.</p>
+      <p className="mt-2.5 text-center text-[13px] text-t3">One signature seals the order on Solana devnet. Nothing leaves your wallet until the ring settles.</p>
     </>
   );
 }

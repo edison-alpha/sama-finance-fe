@@ -17,7 +17,7 @@ export function StockStats({ stock, held }: { stock: Stock; held: number }) {
       <KeyValue label="Matched in SAMA">
         <span className="text-match">{compactMoney(stock.matched24h)}</span>
       </KeyValue>
-      <KeyValue label="Share matched">{((stock.matched24h / stock.volume24h) * 100).toFixed(1)}%</KeyValue>
+      <KeyValue label="Share matched">{stock.volume24h > 0 ? ((stock.matched24h / stock.volume24h) * 100).toFixed(1) : "0.0"}%</KeyValue>
       <KeyValue label="Reference price">CoinGecko</KeyValue>
       <KeyValue label="Your balance">{held ? `${tokenAmountPrecise(held, stock.symbol)} ${tokenLabel(stock.symbol)}` : "None"}</KeyValue>
       {held > 0 && <KeyValue label="Value">{money(held * stock.price)}</KeyValue>}

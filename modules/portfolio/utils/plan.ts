@@ -1,7 +1,7 @@
 import type { Trade } from "@/modules/match/types/match";
 import { FEE_RATE } from "@/modules/swap/utils/quote";
 import type { PairStats } from "@/modules/swap/types/swap";
-import { TARGET_SYMBOLS, type Balances, type Target } from "@/modules/portfolio/types/portfolio";
+import type { Balances, Target } from "@/modules/portfolio/types/portfolio";
 
 export type DriftRow = {
   symbol: string;
@@ -18,9 +18,11 @@ export type DriftRow = {
 const MIN_DIFF = 1;
 
 export function driftRows(balances: Balances, target: Target, priceOf: (s: string) => number): DriftRow[] {
-  const values = TARGET_SYMBOLS.map((s) => (balances[s] ?? 0) * priceOf(s));
+  // Only the assets in the target are rebalanced; add or remove one on the Target screen to change what is tracked.
+  const symbols = Object.keys(target);
+  const values = symbols.map((s) => (balances[s] ?? 0) * priceOf(s));
   const total = values.reduce((a, b) => a + b, 0) || 1;
-  return TARGET_SYMBOLS.map((symbol, i) => {
+  return symbols.map((symbol, i) => {
     const current = (values[i]! / total) * 100;
     const t = Number(target[symbol]) || 0;
     return { symbol, value: values[i]!, current, target: t, diff: t - current };
@@ -126,7 +128,7 @@ export function rebalanceInfo(plan: RebalancePlan, statsOf: (a: string, b: strin
 
 /** Preset targets offered on the Target screen. */
 export const TARGET_PRESETS: Array<{ label: string; target: Target }> = [
-  { label: "SAMA suggested", target: { NVDA: 30, TSLA: 15, AAPL: 25, NFLX: 20, USDC: 10 } },
-  { label: "Stocks only 40/30/30", target: { NVDA: 40, AAPL: 30, TSLA: 30, NFLX: 0, USDC: 0 } },
-  { label: "Equal", target: { NVDA: 20, AAPL: 20, TSLA: 20, NFLX: 20, USDC: 20 } },
+  { label: "SAMA suggested", target: { NVDAX: 30, TSLAX: 15, AAPLX: 25, MSFTX: 20, USDC: 10 } },
+  { label: "Stocks only 40/30/30", target: { NVDAX: 40, AAPLX: 30, TSLAX: 30, MSFTX: 0, USDC: 0 } },
+  { label: "Equal", target: { NVDAX: 20, AAPLX: 20, TSLAX: 20, MSFTX: 20, USDC: 20 } },
 ];

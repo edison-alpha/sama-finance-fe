@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SkeletonRow } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ResponsiveSegmented } from "@/components/ui/sheet-select";
 import { dayLabel } from "@/lib/format-time";
@@ -24,7 +25,7 @@ const KINDS: Record<Tab, Activity["kind"][]> = { all: ["swap", "rebalance", "dep
 
 /** The `/activity` screen: every swap, rebalance and transfer, grouped by day. */
 export default function ActivityScreen() {
-  const { activities } = usePortfolio();
+  const { activities, isLoading } = usePortfolio();
   const [tab, setTab] = useState<Tab>("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const now = useMemo(() => Date.now(), []);
@@ -49,7 +50,9 @@ export default function ActivityScreen() {
       <p className="mt-1 mb-5 text-sm text-t2">Every swap, rebalance and transfer from this wallet.</p>
       <ResponsiveSegmented label="Filter" value={tab} onChange={setTab} options={TABS} className="mb-3" />
       <Card flush>
-        {groups.length ? (
+        {isLoading && !activities.length ? (
+          <div role="status" aria-label="Loading" className="px-2 py-2">{Array.from({ length: 6 }, (_, i) => <SkeletonRow key={i} />)}</div>
+        ) : groups.length ? (
           groups.map((g) => (
             <div key={g.label}>
               <div className={cx("px-2 pt-3.5 pb-1 text-xs font-medium text-t3")}>{g.label}</div>

@@ -6,6 +6,7 @@ import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider"
 import { useSession } from "@/components/wallet/session-context";
 import { env } from "@/lib/env";
 import { buttonClass } from "@/components/ui/button";
+import { SkeletonList } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AssetTable, type AssetLine } from "@/modules/overview/components/asset-table";
@@ -39,8 +40,10 @@ export default function OverviewScreen() {
       <div className="self-center narrow:mt-6">
         <QuickActions />
       </div>
-      <hr className="col-span-full my-5 border-0 border-t border-bd" />
-      {lines.length === 0 ? (
+      <hr className="col-span-full mt-0 mb-5 border-0 border-t border-bd narrow:mt-5" />
+      {loading && lines.length === 0 ? (
+        <section><h2 className="text-lg font-semibold">Your assets</h2><SkeletonList rows={4} className="mt-3" /></section>
+      ) : lines.length === 0 ? (
         <section>
           <h2 className="text-lg font-semibold">Your assets</h2>
           <Card className="mt-3">

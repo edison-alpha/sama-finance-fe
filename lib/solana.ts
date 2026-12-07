@@ -23,3 +23,6 @@ export function toBase58(bytes: Uint8Array): string {
   }
   return out;
 }
+
+/** Marker mint for native SOL in balances and the asset list (the wrapped-SOL mint address). */
+export const NATIVE_SOL_MINT = "So11111111111111111111111111111111111111112";

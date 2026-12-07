@@ -38,7 +38,7 @@ function Table({ stocks }: { stocks: Stock[] }) {
           <span className={cx("text-right", tone(s.change24h))}>{pct(s.change24h)}</span>
           <span className="text-right max-[760px]:hidden">{compactMoney(s.volume24h)}</span>
           <span className="text-right max-[1100px]:hidden">
-            <span className="text-match">{compactMoney(s.matched24h)}</span> <span className="text-t3">{((s.matched24h / s.volume24h) * 100).toFixed(1)}%</span>
+            <span className="text-match">{compactMoney(s.matched24h)}</span> <span className="text-t3">{s.volume24h > 0 ? ((s.matched24h / s.volume24h) * 100).toFixed(1) : "0.0"}%</span>
           </span>
         </Link>
       ))}

@@ -5,38 +5,34 @@ import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider"
 import { useToast } from "@/components/shell/toast-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Segmented } from "@/components/ui/segmented";
-import { env } from "@/lib/env";
+import { useAssets } from "@/modules/assets/components/assets-provider";
+import { useSession } from "@/components/wallet/session-context";
+import { TokenPicker } from "@/modules/swap/components/token-picker";
+import { Icon } from "@/components/icons/icon";
 import { buildPlan, driftRows, TARGET_PRESETS } from "@/modules/portfolio/utils/plan";
-import { DEFAULT_TARGET, TARGET_SYMBOLS, type Target } from "@/modules/portfolio/types/portfolio";
+import { DEFAULT_TARGET, type Target } from "@/modules/portfolio/types/portfolio";
 import { cx } from "@/utils/cx";
 import { ChangePreview } from "@/modules/target/components/change-preview";
 import { TargetRow } from "@/modules/target/components/target-row";
 
 /** The `/target` screen: set the share of each asset, see the trades that would follow, then save. */
 export default function TargetScreen() {
-  const { balances, target, setTarget, priceOf } = usePortfolio();
+  const { balances, target, setTarget, priceOf, balanceOf } = usePortfolio();
+  const { assets } = useAssets();
+  const { address: own } = useSession();
+  const [picking, setPicking] = useState(false);
   const toast = useToast();
   const [draft, setDraft] = useState<Target>(target);
 
-  const sum = TARGET_SYMBOLS.reduce((s, t) => s + (Number(draft[t]) || 0), 0);
-  const liveUnavailable = true;
+  const symbols = Object.keys(draft);
+  const sum = symbols.reduce((s, t) => s + (Number(draft[t]) || 0), 0);
   const ok = sum === 100;
   const rows = useMemo(() => driftRows(balances, draft, priceOf), [balances, draft, priceOf]);
   const plan = useMemo(() => buildPlan(rows, priceOf), [rows, priceOf]);
-  const preset = TARGET_PRESETS.find((p) => TARGET_SYMBOLS.every((t) => Number(draft[t]) === p.target[t]))?.label ?? "";
-  const dirty = TARGET_SYMBOLS.some((t) => draft[t] !== target[t]);
-
-  if (liveUnavailable) {
-    return (
-      <Card className="mx-auto my-10 max-w-130">
-        <EmptyState icon="target" title="Target needs the on-chain program">
-          Targets drive rebalance orders, and the SAMA program is not deployed on this cluster yet.
-        </EmptyState>
-      </Card>
-    );
-  }
+  const preset = TARGET_PRESETS.find((p) => Object.keys(p.target).length === symbols.length && symbols.every((t) => Number(draft[t]) === p.target[t]))?.label ?? "";
+  const dirty = JSON.stringify(Object.entries(draft).sort()) !== JSON.stringify(Object.entries(target).sort());
+  const addable = assets.filter((a) => a.tradable && a.symbol !== "SOL" && !(a.symbol in draft));
 
   const set = (symbol: string, value: number) => setDraft((d) => ({ ...d, [symbol]: Math.min(100, Math.max(0, Math.round(value) || 0)) }));
 
@@ -50,9 +46,13 @@ export default function TargetScreen() {
             <h2 className="text-lg font-semibold">Target weights</h2>
             <Segmented label="Presets" value={preset} onChange={(label) => setDraft({ ...TARGET_PRESETS.find((p) => p.label === label)!.target })} options={TARGET_PRESETS.map((p) => ({ value: p.label, label: p.label }))} />
           </div>
-          {TARGET_SYMBOLS.map((symbol) => (
-            <TargetRow key={symbol} symbol={symbol} value={Number(draft[symbol]) || 0} now={rows.find((r) => r.symbol === symbol)?.current ?? 0} plan={ok ? plan : null} onChange={(v) => set(symbol, v)} />
+          {symbols.map((symbol) => (
+            <TargetRow key={symbol} symbol={symbol} value={Number(draft[symbol]) || 0} now={rows.find((r) => r.symbol === symbol)?.current ?? 0} plan={ok ? plan : null} onChange={(v) => set(symbol, v)} onRemove={symbols.length > 1 ? () => setDraft((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== symbol))) : undefined} />
           ))}
+          <button type="button" onClick={() => setPicking(true)} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-bd py-2.5 text-sm font-medium text-t2 transition hover:border-t3 hover:text-t1">
+            <Icon name="plus" size={16} />
+            Add an asset
+          </button>
           <div className={cx("mt-3 flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-[13px]", ok ? "bg-field" : "bg-[color-mix(in_srgb,var(--neg)_12%,transparent)]")}>
             <span>
               Total <b className={cx("tabular-nums", ok ? "text-pos" : "text-neg")}>{sum}%</b>
@@ -77,6 +77,16 @@ export default function TargetScreen() {
         </Card>
         <ChangePreview ok={ok} plan={plan} rows={rows} />
       </div>
+      {picking && (
+        <TokenPicker
+          title="Add to target"
+          assets={addable}
+          current=""
+          balance={balanceOf}
+          onPick={(sym) => setDraft((d) => ({ ...d, [sym]: 0 }))}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </div>
   );
 }

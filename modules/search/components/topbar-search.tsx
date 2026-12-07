@@ -5,6 +5,7 @@ import { useState, type KeyboardEvent } from "react";
 import { Icon } from "@/components/icons/icon";
 import { TokenStack } from "@/components/token/token-logo";
 import { cx } from "@/utils/cx";
+import { useCircles } from "@/modules/circles/hooks/useCircles";
 import { searchApp } from "../utils/search";
 
 /** Search in the top bar: stocks, Circles and pages. Arrows move, Enter opens, Escape closes. */
@@ -16,7 +17,8 @@ export function TopbarSearch() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const { assets } = useAssets();
-  const hits = searchApp(q, assets.filter((a) => a.kind === "stock"));
+  const { circles } = useCircles();
+  const hits = searchApp(q, assets.filter((a) => a.kind === "stock"), circles);
 
   const go = (href?: string) => {
     if (!href) return;

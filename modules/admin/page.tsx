@@ -1,0 +1,167 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Icon } from "@/components/icons/icon";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { StatGrid } from "@/components/ui/stat-grid";
+import { money, shortAddress } from "@/lib/format";
+import { addressUrl } from "@/lib/solana";
+import { useFetchStats } from "@/modules/indexer/hooks/useIndexer";
+import { useBotStatus, useControlBots } from "./hooks/useBots";
+import { adminToken } from "./utils/api";
+import type { BotSettings } from "./types/admin";
+
+const FIELDS: Array<{ key: keyof BotSettings; label: string; hint: string; step?: number }> = [
+  { key: "minRings", label: "Rings per round (min)", hint: "1 to 8" },
+  { key: "maxRings", label: "Rings per round (max)", hint: "1 to 8" },
+  { key: "minUsd", label: "Order size min (USD)", hint: "per wallet" },
+  { key: "maxUsd", label: "Order size max (USD)", hint: "per wallet" },
+  { key: "windowS", label: "Round window (s)", hint: "30 to 300" },
+  { key: "pauseMinS", label: "Pause between rounds, min (s)", hint: "0 to 600" },
+  { key: "pauseMaxS", label: "Pause between rounds, max (s)", hint: "0 to 600" },
+  { key: "agents", label: "Agents (trading wallets)", hint: "4 to 200, new wallets are created" },
+  { key: "counterAgents", label: "Counter agents (user orders)", hint: "2 to 40" },
+  { key: "targetCircles", label: "Circles to cover", hint: "pairs to trade once" },
+  { key: "threeLegShare", label: "Share of 3-wallet rings", hint: "0 to 1", step: 0.05 },
+];
+
+function Login({ onDone }: { onDone: () => void }) {
+  const [v, setV] = useState("");
+  return (
+    <Card className="mx-auto my-10 max-w-110">
+      <h1 className="text-xl font-semibold">Agent admin</h1>
+      <p className="mt-1 mb-4 text-sm text-t2">Enter the admin token to control and monitor the SAMA agents.</p>
+      <input value={v} onChange={(e) => setV(e.target.value)} type="password" placeholder="Admin token" className="mb-3 h-11 w-full rounded-xl bg-field px-4 outline-none" />
+      <Button variant="primary" wide onClick={() => { adminToken.set(v.trim()); onDone(); }}>Open admin</Button>
+    </Card>
+  );
+}
+
+const age = (ms: number) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 90 ? `${s}s ago` : `${Math.round(s / 60)}m ago`; };
+const uptime = (s: number) => (s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
+
+/** The `/admin` screen: run, pause and tune the devnet agents, and watch them. */
+export default function AdminPage() {
+  const [authed, setAuthed] = useState(false);
+  const [draft, setDraft] = useState<Partial<BotSettings>>({});
+  const [fundAmt, setFundAmt] = useState("2");
+  const [rpcUrl, setRpcUrl] = useState("");
+  useEffect(() => setAuthed(!!adminToken.get()), []);
+  const q = useBotStatus(authed);
+  const control = useControlBots();
+  const idx = useFetchStats().data;
+  const s = q.data;
+
+  useEffect(() => {
+    if (q.error && (q.error as { code?: number }).code === 401) { adminToken.set(""); setAuthed(false); }
+  }, [q.error]);
+  useEffect(() => { if (s && !Object.keys(draft).length) setDraft(s.settings); }, [s, draft]);
+
+  if (!authed) return <Login onDone={() => setAuthed(true)} />;
+  if (!s) return <Card className="mx-auto my-10 max-w-110"><p className="text-t2">{q.error ? (q.error as Error).message : "Connecting to the agents…"}</p></Card>;
+
+  const low = s.balances.items.filter((w) => w.sol < 0.02);
+  const pct = Math.min(100, Math.round((s.circles.covered / Math.max(1, s.circles.target)) * 100));
+  const change = (k: keyof BotSettings, v: string) => setDraft({ ...draft, [k]: Number(v) });
+
+  return (
+    <div className="mx-auto flex w-full max-w-300 flex-col gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="flex items-center gap-2 text-[26px] font-semibold tracking-tight"><Icon name="robot" size={28} />Agent admin</h1>
+          <p className="mt-1 text-sm text-t2">Devnet agents: they place real orders, settle rings and fill the explorer. Up {uptime(s.uptime_s)} · program {shortAddress(s.program, 5, 5)}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge tone={s.paused ? "warn" : "busy"}>{s.paused ? "Paused" : "Running"}</Badge>
+          <Button variant="primary" onClick={() => control.mutate({ action: s.paused ? "resume" : "pause" })} disabled={control.isPending}>{s.paused ? "Resume agents" : "Pause agents"}</Button>
+          <Link href="/explorer" className="rounded-xl bg-s2 px-4 py-2 text-sm font-medium hover:bg-hov">Explorer</Link>
+        </div>
+      </div>
+
+      <Card className="flex flex-col gap-4">
+        <StatGrid stats={[{ label: "Rounds run", value: s.stats.rounds.toLocaleString("en-US") }, { label: "Rings settled", value: s.stats.rings.toLocaleString("en-US") }, { label: "User orders matched", value: `${s.stats.userRings}/${s.stats.userOrders}` }, { label: "Errors", value: String(s.stats.errors), good: s.stats.errors === 0 }]} />
+        <StatGrid stats={[{ label: "Volume, all time", value: money(idx?.volume_usd ?? 0, 0) }, { label: "Volume, 24h", value: money(idx?.volume_24h_usd ?? 0, 0) }, { label: "Circles with matches", value: String(idx?.circles ?? 0) }, { label: "Transactions", value: (idx?.txs ?? 0).toLocaleString("en-US") }]} />
+      </Card>
+
+      <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1">
+        <Card>
+          <h2 className="text-lg font-semibold">Current round</h2>
+          {s.batch ? (
+            <p className="mt-2 text-sm text-t2">Round #{s.batch.no} · <b className="text-t1">{s.batch.phase}</b> · {s.batch.user_rings} user ring(s){s.batch.phase === "open" ? ` · closes in ${Math.max(0, Math.round(s.batch.closes_at - Date.now() / 1000))} s` : ""}</p>
+          ) : <p className="mt-2 text-sm text-t2">No round yet.</p>}
+          <h3 className="mt-4 text-sm font-medium text-t2">Circles covered</h3>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-s2"><div className="h-full bg-match" style={{ width: `${pct}%` }} /></div>
+          <p className="mt-1.5 text-sm text-t2">{s.circles.covered} of {s.circles.target} ({pct}%) · {s.circles.unvisited} pairs not visited yet · {s.universe} stocks + USDC tradable</p>
+          {s.stats.lastRoundAt > 0 && <p className="mt-1 text-xs text-t3">Last round settled {age(s.stats.lastRoundAt)}</p>}
+          {s.stats.lastError && <p className="mt-2 text-xs text-neg">Last error: {s.stats.lastError}</p>}
+        </Card>
+        <Card>
+          <h2 className="mb-3 text-lg font-semibold">Settings</h2>
+          <div className="grid grid-cols-2 gap-3 max-[600px]:grid-cols-1">
+            {FIELDS.map((f) => (
+              <label key={f.key} className="flex flex-col gap-1 text-xs text-t3">
+                {f.label}
+                <input type="number" step={f.step ?? 1} value={String(draft[f.key] ?? "")} onChange={(e) => change(f.key, e.target.value)} className="h-10 rounded-xl bg-field px-3 text-sm text-t1 outline-none" />
+                <span>{f.hint}</span>
+              </label>
+            ))}
+          </div>
+          <div className="mt-4 flex items-center gap-3">
+            <Button variant="primary" onClick={() => control.mutate({ action: "settings", settings: draft })} disabled={control.isPending}>Apply settings</Button>
+            {control.isError && <small className="text-neg">{(control.error as Error).message}</small>}
+            {control.isSuccess && <small className="text-pos">Applied</small>}
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1">
+        <Card>
+          <h2 className="text-lg font-semibold">Payer SOL</h2>
+          <p className="mt-1 text-sm text-t2">Funding wallet pays every fee and tops up the agents. Send devnet SOL to this address, or add it here.</p>
+          <p className="mt-2 break-all font-mono text-[13px]">{s.funding.admin}</p>
+          <p className="mt-1 text-sm text-t2">Funding wallet <b className="text-t1">{s.balances.admin.toFixed(2)} SOL</b> · mint payer <b className="text-t1">{s.balances.payer.toFixed(2)} SOL</b></p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input type="number" min={0.1} step={0.5} value={fundAmt} onChange={(e) => setFundAmt(e.target.value)} className="h-10 w-24 rounded-xl bg-field px-3 text-sm outline-none" />
+            <Button variant="primary" disabled={control.isPending} onClick={() => control.mutate({ action: "fund", amount: Number(fundAmt), source: "airdrop" })}>Airdrop SOL</Button>
+            <Button disabled={control.isPending} onClick={() => control.mutate({ action: "fund", amount: Number(fundAmt), source: "payer" })}>Move from mint payer</Button>
+          </div>
+          <p className="mt-2 text-xs text-t3">Devnet airdrops are often rate limited. If one is refused, send SOL to the address above.</p>
+        </Card>
+        <Card>
+          <h2 className="text-lg font-semibold">RPC</h2>
+          <p className="mt-1 text-sm text-t2">Agents and the app proxy use <b className="text-t1">{s.rpc.host}</b>. Switch to another Solana devnet endpoint without a restart.</p>
+          <input value={rpcUrl} onChange={(e) => setRpcUrl(e.target.value)} placeholder="https://your-devnet-rpc…" className="mt-3 h-10 w-full rounded-xl bg-field px-3 text-sm outline-none" />
+          <div className="mt-3 flex items-center gap-3">
+            <Button variant="primary" disabled={control.isPending || !rpcUrl.trim()} onClick={() => control.mutate({ action: "rpc", url: rpcUrl.trim() }, { onSuccess: () => setRpcUrl("") })}>Switch RPC</Button>
+            <small className="text-t3">Checked against devnet before it is used. The URL is never shown again.</small>
+          </div>
+        </Card>
+      </div>
+
+      <Card>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Wallets and SOL</h2>
+          <button type="button" onClick={() => control.mutate({ action: "refresh" })} className="text-sm text-act">Refresh balances</button>
+        </div>
+        <p className="mb-2 text-sm text-t2">Funding wallet (deployer): <b className={s.balances.admin < 1 ? "text-neg" : "text-t1"}>{s.balances.admin.toFixed(2)} SOL</b>{s.balances.admin < 0.4 && " · agents idle until it is topped up"} · {low.length ? `${low.length} wallets under 0.02 SOL (auto top-up)` : "all wallets funded"}</p>
+        <div className="grid grid-cols-3 gap-x-4 gap-y-1 text-sm max-[900px]:grid-cols-2 max-[600px]:grid-cols-1">
+          {s.balances.items.map((w) => (
+            <a key={w.address} href={addressUrl(w.address)} target="_blank" rel="noreferrer" className="flex justify-between border-t border-bd py-1.5 hover:text-act">
+              <span className="font-mono text-[13px]">{shortAddress(w.address, 5, 5)} <span className="text-t3">{w.kind}</span></span>
+              <span className={w.sol < 0.02 ? "text-neg tabular-nums" : "tabular-nums"}>{w.sol.toFixed(3)}</span>
+            </a>
+          ))}
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="mb-2 text-lg font-semibold">Live log</h2>
+        <pre className="max-h-80 overflow-auto rounded-xl bg-field p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-t2">{[...s.log].reverse().join("\n")}</pre>
+      </Card>
+      <div className="text-center"><button type="button" className="text-xs text-t3 hover:text-t1" onClick={() => { adminToken.set(""); setAuthed(false); }}>Sign out of admin</button></div>
+    </div>
+  );
+}

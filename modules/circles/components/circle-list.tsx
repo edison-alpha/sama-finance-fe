@@ -42,7 +42,7 @@ function Table({ circles }: { circles: Circle[] }) {
           <span className="max-[600px]:hidden">{c.people}</span>
           <span className="max-[1100px]:hidden">{money(c.matchedUsd, 0)}</span>
           <span className="text-t2 max-[1100px]:hidden">{c.swaps}</span>
-          <span className="text-pos max-[600px]:hidden">{c.savedPct.toFixed(2)}%</span>
+          <span className="text-pos max-[600px]:hidden">–</span>
           <span className="text-t2 max-[1100px]:hidden">{agoLong(c.lastMinutes)}</span>
           <Link href={swapHref(c)} className={cx(swapBtn, "relative")}>
             Swap
@@ -80,7 +80,7 @@ function Cards({ circles }: { circles: Circle[] }) {
           </div>
           <div className="grid grid-cols-3 gap-2 text-sm tabular-nums">
             <span className="flex flex-col"><small className="text-xs text-t3">Swaps</small><b>{c.swaps}</b></span>
-            <span className="flex flex-col"><small className="text-xs text-t3">Saved</small><b className="text-pos">{c.savedPct.toFixed(2)}%</b></span>
+            <span className="flex flex-col"><small className="text-xs text-t3">Saved</small><b className="text-pos">–</b></span>
             <span className="flex flex-col"><small className="text-xs text-t3">Last</small><b>{agoShort(c.lastMinutes)}</b></span>
           </div>
           <Link href={swapHref(c)} className={cx(swapBtn, "relative")}>
