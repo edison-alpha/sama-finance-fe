@@ -42,7 +42,7 @@ export type BuiltOrder = { tx: Uint8Array; order: Address; nonce: bigint; sellAt
  * authority for exactly the amount sold, and seal the order (`approve_checked` + `place_order`). Nothing leaves the
  * wallet until the round settles.
  */
-export async function buildOrderTx(input: { programId: string; owner: string; sell: OrderAsset; buy: OrderAsset; sellAmount: number; minReceive: number; batchNo: number; expiresAtSec: number }): Promise<BuiltOrder> {
+export async function buildOrderTx(input: { programId: string; owner: string; sell: OrderAsset; buy: OrderAsset; sellAmount: number; /** Exact atoms to sell; when set it wins over `sellAmount` so rounding can never exceed the balance. */ sellAtoms?: bigint; minReceive: number; batchNo: number; expiresAtSec: number }): Promise<BuiltOrder> {
   const programId = address(input.programId);
   const owner = address(input.owner);
   const pda = async (seeds: Uint8Array[]) => (await getProgramDerivedAddress({ programAddress: programId, seeds }))[0];
@@ -56,7 +56,7 @@ export async function buildOrderTx(input: { programId: string; owner: string; se
   const sellAta = await findAta(input.owner, input.sell);
   const buyAta = await findAta(input.owner, input.buy);
 
-  const sellAtoms = toAtoms(input.sellAmount, input.sell.decimals);
+  const sellAtoms = input.sellAtoms ?? toAtoms(input.sellAmount, input.sell.decimals);
   const minReceiveAtoms = toAtoms(input.minReceive, input.buy.decimals);
   const saltBytes = crypto.getRandomValues(new Uint8Array(32));
   const commitment = await sha256(cat(bytes(owner), u64(nonce), bytes(address(input.buy.mint)), u64(minReceiveAtoms), saltBytes));

@@ -57,10 +57,17 @@ export async function placeOrder(deps: PlaceDeps, o: { from: string; to: string;
     if (o.amount > bal * 1.02) throw new Error(`Not enough ${sell.label}: you hold ${bal}, the order needs ${o.amount}.`);
     o = { ...o, amount: bal }; // plan was priced slightly above the real balance; sell what is there
   }
+  // The program checks atoms, not the on-screen amount: never ask to sell more atoms than the token account holds.
+  // Stocks carry a "scaled UI amount": the on-screen balance is the raw balance times a multiplier (MSFTx is about 1.006),
+  // so raw atoms = screen amount / multiplier. Treating the screen amount as atoms asks for more than the account holds.
+  const rawBal = balRes?.amount ? BigInt(balRes.amount) : null;
+  const multiplier = rawBal && rawBal > 0n && bal > 0 ? bal / (Number(rawBal) / 10 ** sell.decimals) : 1;
+  let sellAtoms = toAtoms(o.amount / (multiplier > 0 ? multiplier : 1), sell.decimals);
+  if (rawBal != null && sellAtoms > rawBal) sellAtoms = rawBal;
   const [pid, round] = await Promise.all([getProgramId(), openRound(deps)]);
   deps.onStatus?.("Confirm in your wallet…");
   const built = await buildOrderTx({
-    programId: pid, owner: deps.address, sell, buy, sellAmount: o.amount, minReceive: o.minReceive, batchNo: round, expiresAtSec: Math.floor(Date.now() / 1000) + 1800,
+    programId: pid, owner: deps.address, sell, buy, sellAmount: o.amount, sellAtoms, minReceive: o.minReceive, batchNo: round, expiresAtSec: Math.floor(Date.now() / 1000) + 1800,
   });
   const signature = await deps.signAndSend(built.tx);
   deps.onStatus?.("Order sent. Confirming on Solana…");
