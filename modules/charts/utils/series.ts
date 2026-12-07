@@ -1,5 +1,3 @@
-import type { IdxActivity } from "@/modules/indexer/types/indexer";
-
 /** CoinGecko price history per symbol: [timestamp ms, USD price]. */
 export type Series = Record<string, Array<[number, number]>>;
 export type Point = { ts: number; v: number };
@@ -30,25 +28,25 @@ export function ratioSeries(series: Series, a: string, b: string): Point[] {
 }
 
 /**
- * Value of the wallet over the range: what it holds now (read from the chain), minus the SAMA swaps made after each
- * moment (from the indexer), at CoinGecko's price at that moment. Transfers and faucet claims are not undone.
+ * How the value of what the wallet holds now moved over the range: today's balances at CoinGecko's price at each
+ * moment. Swaps, sends and claims are not replayed, so it is a price chart of the current holdings (like a DEX
+ * portfolio's change), never a history of deposits. When `total` (the headline value) is given, the last point is
+ * pinned to it so the chart and the number agree.
  */
-export function portfolioSeries(series: Series, balances: Record<string, number>, legs: IdxActivity[]): Point[] {
-  const syms = Object.keys(series).filter((s) => (balances[s] ?? 0) > 0 || legs.some((l) => l.sell_symbol === s || l.buy_symbol === s));
-  const grid = (series[syms.slice().sort((x, y) => (series[y]?.length ?? 0) - (series[x]?.length ?? 0))[0]!] ?? []).map(([t]) => t);
+export function portfolioSeries(series: Series, balances: Record<string, number>, total?: number): Point[] {
+  const syms = Object.keys(series).filter((s) => (balances[s] ?? 0) > 0 && series[s]?.length);
+  if (!syms.length) return [];
+  const longest = syms.slice().sort((x, y) => (series[y]!.length) - (series[x]!.length))[0]!;
+  const grid = series[longest]!.map(([t]) => t);
   const price = Object.fromEntries(syms.map((s) => [s, cursor(series[s])]));
-  return grid.map((ts) => {
-    let total = 0;
+  const pts = grid.map((ts) => {
+    let sum = 0;
     for (const s of syms) {
-      let held = balances[s] ?? 0;
-      for (const l of legs) {
-        if (l.ts <= ts) continue;
-        if (l.buy_symbol === s) held -= l.receive_ui;
-        if (l.sell_symbol === s) held += l.give_ui;
-      }
       const p = price[s]!(ts);
-      if (p != null && held > 0) total += held * p;
+      if (p != null) sum += balances[s]! * p;
     }
-    return { ts, v: total };
+    return { ts, v: sum };
   });
+  if (total != null && total > 0 && pts.length) pts[pts.length - 1] = { ts: pts[pts.length - 1]!.ts, v: total };
+  return pts;
 }
