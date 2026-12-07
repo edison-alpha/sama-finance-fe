@@ -96,7 +96,7 @@ export async function confirm(signature: string, timeoutMs = 45_000): Promise<vo
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutMs) {
     const st = (await rpc.getSignatureStatuses([signature as never]).send()).value[0];
-    if (st?.err) throw new Error("The transaction failed on Solana.");
+    if (st?.err) throw Object.assign(new Error("The transaction failed on Solana."), { txErr: st.err });
     if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return;
     await new Promise((r) => setTimeout(r, 1200));
   }

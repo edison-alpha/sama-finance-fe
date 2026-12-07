@@ -26,7 +26,7 @@ export function StockChart({ stock }: { stock: Stock }) {
         <RangeSwitch range={range} onRange={setRange} />
       </div>
       <HistoryChart bare loading={chart.isLoading} className="mt-4" points={points} range={range} onRange={setRange} format={price} label={`${stock.symbol} price`} empty={chart.isPending ? "Loading the price history…" : "CoinGecko has no price history for this token yet."} note={chart.data?.thin?.length ? "Thinly traded right now: this shows the latest prices available, not a full range." : undefined} />
-      <p className="mt-3 text-[11.5px] text-t3">Chart: CoinGecko market price of this xStock. SAMA settles at this reference price on Solana.</p>
+      <p className="mt-3 text-[11.5px] text-t3">{stock.symbol === "SOL" ? "Chart: CoinGecko market price of SOL." : "Chart: CoinGecko market price of this xStock. SAMA settles at this reference price on Solana."}</p>
     </Card>
   );
 }

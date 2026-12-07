@@ -1,5 +1,6 @@
 "use client";
 
+import { describeTxError } from "@/lib/tx-error";
 import { useState } from "react";
 import { useMatch } from "@/modules/match/components/match-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
@@ -44,7 +45,7 @@ function Body({ plan, signing, setSigning }: { plan: RebalancePlan; signing: boo
       setSigning(false);
       dismiss();
     } catch (e) {
-      toast.show((e as Error).message, { error: true });
+      toast.show(describeTxError(e), { error: true });
       setSigning(false);
     }
   }

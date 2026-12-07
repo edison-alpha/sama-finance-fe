@@ -7,6 +7,8 @@ import { TokenLogo } from "@/components/token/token-logo";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { KeyValue } from "@/components/ui/key-value";
+import { money, tokenAmountPrecise } from "@/lib/format";
 import { useCircles } from "@/modules/circles/hooks/useCircles";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
@@ -27,6 +29,43 @@ export default function StockPage({ symbol }: { symbol: string }) {
   const stock = found && found.kind === "stock" ? { ...found, spark: [] as number[] } : undefined;
 
   if (isLoading) return <SkeletonPage rows={4} />;
+
+  // SOL is not a SAMA market (it pays network fees and has no Circle), but it has a real price, chart and balance.
+  if (found?.symbol === "SOL") {
+    const sol = { ...found, spark: [] as number[] };
+    const heldSol = balanceOf("SOL");
+    return (
+      <div className="mx-auto w-full max-w-300">
+        <Link href="/markets" className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-t2 hover:text-t1">
+          <Icon name="chev-left" size={18} />
+          Markets
+        </Link>
+        <div className="mb-5 flex flex-wrap items-center gap-3.5">
+          <TokenLogo symbol="SOL" size={48} />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[26px] leading-tight font-semibold tracking-tight">Solana</h1>
+            <span className="text-sm text-t2">SOL · network fee token</span>
+          </div>
+          <div className="flex gap-2 phone:w-full phone:[&>*]:flex-1">
+            <Link href="/send" className={buttonClass({ variant: "primary" })}>Send</Link>
+            <Link href="/receive" className={buttonClass({})}>Receive</Link>
+          </div>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-4 max-[900px]:grid-cols-1">
+          <StockChart stock={sol} />
+          <div className="flex flex-col gap-4">
+            <Card>
+              <h2 className="mb-1.5 text-lg font-semibold">About SOL</h2>
+              <p className="text-sm text-t2">SOL pays the network fee and the rent for the accounts your orders create. It is not traded in SAMA and has no Circle, so there is no swap for it here.</p>
+              <KeyValue label="Reference price">CoinGecko</KeyValue>
+              <KeyValue label="Your balance">{heldSol ? `${tokenAmountPrecise(heldSol, "SOL")} SOL` : "None"}</KeyValue>
+              {heldSol > 0 && <KeyValue label="Value">{money(heldSol * sol.price)}</KeyValue>}
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!stock) {
     return (

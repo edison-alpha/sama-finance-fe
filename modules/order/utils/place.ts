@@ -1,6 +1,8 @@
 import { onGet } from "@/services/api";
 import type { LiveAsset } from "@/modules/assets/types/asset";
-import { buildOrderTx, confirm } from "./build";
+import { address } from "@solana/kit";
+import { NO_SOL } from "@/lib/tx-error";
+import { buildOrderTx, confirm, rpc } from "./build";
 import { getWindow, postUserOrder } from "./bot-api";
 
 export type PlaceDeps = {
@@ -31,12 +33,20 @@ async function openRound(deps: PlaceDeps): Promise<number> {
   }
 }
 
+/** An order creates its own accounts (rent) and pays a fee, so check the wallet holds enough SOL before asking it to sign. */
+const MIN_FEE_LAMPORTS = 10_000_000n;
+async function requireFeeSol(owner: string): Promise<void> {
+  const have = await rpc.getBalance(address(owner)).send().then((r) => r.value, () => null);
+  if (have != null && have < MIN_FEE_LAMPORTS) throw new Error(NO_SOL);
+}
+
 /** Places one real order on the SAMA program: wait for a round, one wallet signature, confirm, then hand the sealed details to the matcher. */
 export async function placeOrder(deps: PlaceDeps, o: { from: string; to: string; amount: number; minReceive: number }): Promise<PlacedOrder> {
   const sell = deps.bySymbol[o.from], buy = deps.bySymbol[o.to];
   if (!sell || !buy) throw new Error("Unknown token.");
   const w0 = await getWindow();
   if (!w0.tradable.includes(sell.symbol) || !buy.symbol || !w0.tradable.includes(buy.symbol)) throw new Error(`${!w0.tradable.includes(sell.symbol) ? sell.label : buy.label} is not enabled for trading yet.`);
+  await requireFeeSol(deps.address);
   const [pid, round] = await Promise.all([getProgramId(), openRound(deps)]);
   deps.onStatus?.("Confirm in your wallet…");
   const built = await buildOrderTx({
