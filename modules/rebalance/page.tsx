@@ -21,7 +21,6 @@ import { env } from "@/lib/env";
 import { relativeTime } from "@/lib/format-time";
 import { noPairStats } from "@/modules/market/constants/pairs";
 import { buildPlan, driftRows, rebalanceInfo, totalDrift } from "@/modules/portfolio/utils/plan";
-import { FEE_RATE } from "@/modules/swap/utils/quote";
 import { BATCH_MINUTES } from "@/modules/swap/constants/swap";
 import { CirclesJoined } from "@/modules/rebalance/components/circles-joined";
 import { MixPanel } from "@/modules/rebalance/components/mix-panel";
@@ -99,7 +98,7 @@ export default function RebalanceScreen() {
           <DetailRow label="Expected saving vs Jupiter" good>
             <Flash good>{hasTrades ? `about ${money(info.savedUsd)}` : "–"}</Flash>
           </DetailRow>
-          <DetailRow label="SAMA fee">{hasTrades ? `${(FEE_RATE * 100).toFixed(2)}%  ·  ${money(info.feeUsd)}` : `${(FEE_RATE * 100).toFixed(2)}%`}</DetailRow>
+          <DetailRow label="SAMA fee">None</DetailRow>
           <DetailRow label="Longest wait">{BATCH_MINUTES} min</DetailRow>
           <DetailRow label="Reference price">CoinGecko · {clockTime(now)}</DetailRow>
         </Collapse>

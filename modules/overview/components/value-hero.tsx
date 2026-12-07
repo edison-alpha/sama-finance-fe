@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { clockTime, money } from "@/lib/format";
+import { money } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRange } from "@/modules/charts/hooks/useRange";
 import { HistoryChart, RangeSelect } from "@/modules/charts/components/history-chart";
@@ -25,7 +25,7 @@ function EyeToggle() {
 }
 
 /** Portfolio value, the change over the chosen range and the chart. */
-export function ValueHero({ total, now }: { total: number; now: number }) {
+export function ValueHero({ total }: { total: number; now?: number }) {
   const mask = useMasked();
   const { balances, isLoading } = usePortfolio();
   const [range, setRange] = useRange();
@@ -56,7 +56,6 @@ export function ValueHero({ total, now }: { total: number; now: number }) {
       <div className="mt-2 flex w-full flex-wrap items-center gap-2 text-xs text-t3">
        <div className="flex items-center gap-2">
         {change != null && !hidden && <b className={change >= 0 ? "text-pos" : "text-neg"}>{change >= 0 ? "+" : ""}{change.toFixed(2)}% {range === "1" ? "today" : range === "7" ? "this week" : "this month"}</b>}
-        <span>Prices from CoinGecko · {clockTime(now)}</span>
        </div>
       </div>
       <HistoryChart

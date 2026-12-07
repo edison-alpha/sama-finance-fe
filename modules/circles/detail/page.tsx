@@ -2,7 +2,8 @@
 
 import { cx } from "@/utils/cx";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { ShareCircleModal } from "../components/share-circle-modal";
 import { Icon } from "@/components/icons/icon";
 import { TokenStack } from "@/components/token/token-logo";
 import { buttonClass } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export default function CirclePage({ id }: { id: string }) {
   const now = useMemo(() => Date.now(), [q.data]);
   const detail = q.data;
   const [range, setRange] = useRange();
+  const [sharing, setSharing] = useState(false);
   const chartQ = useFetchChart(id ? id.toUpperCase().split("-") : [], range);
   const chartSeries = chartQ.data?.series ?? {};
 
@@ -74,11 +76,18 @@ export default function CirclePage({ id }: { id: string }) {
           </h1>
           <p className="mt-1 text-sm text-t2">{detail.people} wallets have settled here, {detail.rings} rings so far. Orders are matched together when each round closes.</p>
         </div>
-        <Link href={`/swap?from=${circle.a}&to=${circle.b}`} className={cx(buttonClass({ variant: "primary" }), "phone:w-full")}>
-          <Icon name="swap" size={18} />
-          Swap in this circle
-        </Link>
+        <div className="flex gap-2 phone:w-full">
+          <button type="button" onClick={() => setSharing(true)} className={cx(buttonClass({}), "phone:flex-1")}>
+            <Icon name="external" size={18} />
+            Share
+          </button>
+          <Link href={`/swap?from=${circle.a}&to=${circle.b}`} className={cx(buttonClass({ variant: "primary" }), "phone:flex-[2]")}>
+            <Icon name="swap" size={18} />
+            Swap in this circle
+          </Link>
+        </div>
       </div>
+      {sharing && <ShareCircleModal a={circle.a} b={circle.b} name={name} stats={stats} path={`/circles/${id.toLowerCase()}`} onClose={() => setSharing(false)} />}
       <Card className="mb-4 grid grid-cols-4 gap-4 max-[760px]:grid-cols-2">
         {stats.map(([label, value]) => (
           <div key={label} className="flex flex-col gap-1">

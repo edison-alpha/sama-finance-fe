@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/icons/icon";
+import { env } from "@/lib/env";
 
 export type NavItem = {
   /** Sidebar label and tooltip. */
@@ -29,6 +30,7 @@ export const NAV: NavSection[] = [
       { label: "Circles", href: "/circles", icon: "circles" },
       { label: "Matching", href: "/matching", icon: "merge", tip: "How matching works" },
       { label: "Explorer", href: "/explorer", icon: "explorer" },
+      ...(env.cluster === "devnet" ? [{ label: "Faucet", href: "/faucet", icon: "water" as const, tip: "Free test tokens" }] : []),
     ],
   },
 ];

@@ -8,7 +8,7 @@ import { DetailsToggle } from "@/components/ui/detail-row";
 import { useSession } from "@/components/wallet/session-context";
 import { compactAmount, money, nf } from "@/lib/format";
 import { BATCH_MINUTES } from "@/modules/swap/constants/swap";
-import { FEE_RATE, tokenLabel } from "@/modules/swap/utils/quote";
+import { tokenLabel } from "@/modules/swap/utils/quote";
 import type { Asset, Quote, SwapMode } from "@/modules/swap/types/swap";
 import { AmountBox, FlipButton } from "@/modules/swap/components/amount-box";
 import { ReviewModal } from "@/modules/swap/components/review-modal";
@@ -78,7 +78,7 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
       <PaneTabs current="swap" columnHidden={liveColumnHidden} onToggleColumn={onToggleLiveColumn} />
 
       <AmountBox title="You sell" symbol={from} balance={balance(from)} value={sellText} onChange={(v) => onEdit("in", v)} onPickToken={() => setPicker("from")} onMax={onMax} invalid={overBalance} inputLabel="Amount to sell" hint={quote.sell > 0 ? money(quote.usd) : ""} />
-      <AmountBox receive title="You receive" symbol={to} balance={balance(to)} value={receiveText} onChange={(v) => onEdit("out", v)} onPickToken={() => setPicker("to")} inputLabel="Amount to receive" hint={quote.receive > 0 ? `≈ ${money(quote.receive * priceOf(assets, to))} · after ${(FEE_RATE * 100).toFixed(1)}% fee` : ""}>
+      <AmountBox receive title="You receive" symbol={to} balance={balance(to)} value={receiveText} onChange={(v) => onEdit("out", v)} onPickToken={() => setPicker("to")} inputLabel="Amount to receive" hint={quote.receive > 0 ? `≈ ${money(quote.receive * priceOf(assets, to))} · estimate` : ""}>
         <FlipButton onClick={onFlip} />
       </AmountBox>
 
