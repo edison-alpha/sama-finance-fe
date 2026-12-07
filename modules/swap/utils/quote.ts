@@ -1,6 +1,7 @@
 import type { Asset, PairStats, Quote, SwapInput } from "@/modules/swap/types/swap";
 
-export const FEE_RATE = 0.001;
+/** SAMA takes no fee: the program charges none and the API's `protocol_bps` is 0. Kept as one constant so the quote math and every screen agree. */
+export const FEE_RATE = 0;
 const MATCH_BAND: Record<PairStats["status"], [number, number]> = { busy: [0.6, 0.8], steady: [0.4, 0.6], quiet: [0.15, 0.35], none: [0, 0.2] };
 
 /** Token label as shown to the user: stocks carry the "x" suffix, USDC does not. */

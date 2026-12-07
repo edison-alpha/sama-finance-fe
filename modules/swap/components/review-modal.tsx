@@ -11,7 +11,7 @@ import { KeyValue } from "@/components/ui/key-value";
 import { TitledModal, WaitState, useDismiss } from "@/components/ui/modal";
 import { nf, tokenAmountPrecise } from "@/lib/format";
 import { PRICE_GUARD_PCT } from "@/modules/swap/constants/swap";
-import { FEE_RATE, tokenLabel } from "@/modules/swap/utils/quote";
+import { tokenLabel } from "@/modules/swap/utils/quote";
 import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { submitOrder } from "@/modules/swap/utils/submit-order";
@@ -94,7 +94,7 @@ function ReviewBody({ quote, signing, setSigning }: { quote: Quote; signing: boo
         <KeyValue label="Route">{route}</KeyValue>
         <KeyValue label="Round">Settles when the current round closes</KeyValue>
         <KeyValue label="Price guard">Max {PRICE_GUARD_PCT.toFixed(1)}% from the reference price</KeyValue>
-        <KeyValue label="SAMA fee">{(FEE_RATE * 100).toFixed(2)}% on the matched part only</KeyValue>
+        <KeyValue label="SAMA fee">None</KeyValue>
       </div>
       <Button variant="primary" wide onClick={sign}>
         Sign and swap

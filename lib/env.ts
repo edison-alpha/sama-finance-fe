@@ -8,6 +8,8 @@ export const env = {
   cluster: (process.env.NEXT_PUBLIC_CLUSTER ?? "mainnet-beta") as "mainnet-beta" | "devnet",
   privyAppId: process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "",
   privyClientId: process.env.NEXT_PUBLIC_PRIVY_CLIENT_ID || undefined,
+  /** Cloudflare Turnstile site key (public by design). Empty hides the widget; the faucet then only works if the server skips the check. */
+  turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "",
 } as const;
 
 /** WebSocket endpoint derived from the HTTP RPC URL. */

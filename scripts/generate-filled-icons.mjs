@@ -36,6 +36,7 @@ const MAP = {
   sun: "sun-bold",
   moon: "moon-bold",
   logout: "power-bold",
+  water: "waterdrop-bold",
 };
 
 const ids = [...new Set(Object.values(MAP))].join(",");

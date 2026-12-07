@@ -80,8 +80,8 @@ export function ratioSeries(series: Series, a: string, b: string): Point[] {
 /**
  * How the value of what the wallet holds now moved over the range: today's balances at CoinGecko's price at each
  * moment. Swaps, sends and claims are not replayed, so it is a price chart of the current holdings (like a DEX
- * portfolio's change), never a history of deposits. When `total` (the headline value) is given, the last point is
- * pinned to it so the chart and the number agree.
+ * portfolio's change), never a history of deposits. When `total` (the headline value) is given, the series is scaled
+ * so its last point equals it, so the chart and the number agree without a jump.
  */
 export function portfolioSeries(series: Series, balances: Record<string, number>, total?: number): Point[] {
   const syms = Object.keys(series).filter((s) => (balances[s] ?? 0) > 0 && series[s]?.length);
@@ -97,6 +97,9 @@ export function portfolioSeries(series: Series, balances: Record<string, number>
     }
     return { ts, v: sum };
   });
-  if (total != null && total > 0 && pts.length) pts[pts.length - 1] = { ts: pts[pts.length - 1]!.ts, v: total };
+  // Land on the headline value without bending the line: scale the whole series so its last point is `total`. The chart only
+  // prices the holdings it has history for, so overwriting just the last point would add a fake jump (and a fake % change).
+  const end = pts[pts.length - 1]?.v ?? 0;
+  if (total != null && total > 0 && end > 0) { const k = total / end; return pts.map((x) => ({ ts: x.ts, v: x.v * k })); }
   return pts;
 }

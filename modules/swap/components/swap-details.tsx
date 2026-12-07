@@ -5,7 +5,7 @@ import { MatchBar } from "@/components/ui/match-bar";
 import { env } from "@/lib/env";
 import { clockTime, money, tokenAmountPrecise } from "@/lib/format";
 import { BATCH_MINUTES } from "@/modules/swap/constants/swap";
-import { FEE_RATE, tokenLabel } from "@/modules/swap/utils/quote";
+import { tokenLabel } from "@/modules/swap/utils/quote";
 import type { Quote } from "@/modules/swap/types/swap";
 
 /** Collapsible breakdown under the rate line: minimum, likely match, saving, fee, wait, price source. */
@@ -26,7 +26,7 @@ export function SwapDetails({ quote, open, now }: { quote: Quote; open: boolean;
         <Flash good>{ready ? `about ${money(quote.savedUsd)}` : "–"}</Flash>
       </DetailRow>
       <DetailRow label="SAMA fee">
-        <Flash>{ready ? `${(FEE_RATE * 100).toFixed(2)}%  ·  ${money(quote.feeUsd)}` : `${(FEE_RATE * 100).toFixed(2)}%`}</Flash>
+        <Flash>None</Flash>
       </DetailRow>
       <DetailRow label="Longest wait">{BATCH_MINUTES} min</DetailRow>
       <DetailRow label="Reference price">
