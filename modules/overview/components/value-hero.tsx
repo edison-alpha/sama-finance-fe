@@ -6,8 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useRange } from "@/modules/charts/hooks/useRange";
 import { HistoryChart, RangeSwitch } from "@/modules/charts/components/history-chart";
 import { portfolioSeries } from "@/modules/charts/utils/series";
-import { useFetchActivity, useFetchChart } from "@/modules/indexer/hooks/useIndexer";
-import { useSession } from "@/components/wallet/session-context";
+import { useFetchChart } from "@/modules/indexer/hooks/useIndexer";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 import { setSetting, useMasked, useSettings } from "@/modules/settings/utils/settings";
 
@@ -29,13 +28,11 @@ function EyeToggle() {
 export function ValueHero({ total, now }: { total: number; now: number }) {
   const mask = useMasked();
   const { balances, isLoading } = usePortfolio();
-  const { address } = useSession();
-  const legs = useFetchActivity(address).data ?? [];
   const [range, setRange] = useRange();
   const held = Object.keys(balances).filter((s) => balances[s]! > 0).slice(0, 14);
   const chartQ = useFetchChart(held, range);
   const series = chartQ.data?.series;
-  const points = useMemo(() => (series ? portfolioSeries(series, balances, legs) : []), [series, balances, legs]);
+  const points = useMemo(() => (series ? portfolioSeries(series, balances, total) : []), [series, balances, total]);
   const first = points[0]?.v ?? 0, last = points[points.length - 1]?.v ?? 0;
   const change = points.length > 1 && first > 0 ? ((last - first) / first) * 100 : null;
   const text = money(total);
