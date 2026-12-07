@@ -136,6 +136,13 @@ export default function FaucetScreen() {
             <li>Up to {info.data?.limits.perIpPerDay ?? 10} claims per network per day.</li>
             {info.data && <li>{nf(Math.max(0, info.data.remainingToday), 0)} of {nf(info.data.limits.globalPerDay, 0)} daily claims left.</li>}
           </ul>
+          <p className="mt-3 border-t border-bd pt-3 text-[13px] text-t2">
+            Need more? Email{" "}
+            <a href="mailto:support@samafi.xyz" className="font-medium text-ac hover:underline">
+              support@samafi.xyz
+            </a>
+            .
+          </p>
         </Card>
       </div>
 
