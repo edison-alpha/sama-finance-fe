@@ -1,5 +1,6 @@
 "use client";
 
+import { describeTxError } from "@/lib/tx-error";
 import { useState } from "react";
 import { Icon } from "@/components/icons/icon";
 import { useMatch } from "@/modules/match/components/match-provider";
@@ -70,7 +71,7 @@ function ReviewBody({ quote, signing, setSigning }: { quote: Quote; signing: boo
       setSigning(false);
       dismiss();
     } catch (e) {
-      toast.show((e as Error).message, { error: true });
+      toast.show(describeTxError(e), { error: true });
       setSigning(false);
     }
   }

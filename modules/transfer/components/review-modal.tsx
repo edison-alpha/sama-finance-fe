@@ -1,5 +1,6 @@
 "use client";
 
+import { describeTxError } from "@/lib/tx-error";
 import { useState } from "react";
 import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
@@ -49,8 +50,7 @@ function Body({ to, symbol, amount, usd, phase, setPhase }: Omit<Props, "onClose
       refresh();
       setPhase("done");
     } catch (e) {
-      const m = e instanceof Error ? e.message : "";
-      setError(/reject|denied|cancel/i.test(m) ? "You cancelled the transfer." : /insufficient|0x1|custom program error: 0x1|debit an account/i.test(m) ? "Not enough balance to cover this amount and the network fee." : m || "The transfer did not go through.");
+      setError(describeTxError(e));
       setPhase("review");
     }
   }
