@@ -39,8 +39,9 @@ export default function FaucetScreen() {
   const [now, setNow] = useState(() => Date.now());
   const [last, setLast] = useState<{ label: string; amount: number; sig?: string } | null>(null);
 
-  const needsCheck = info.data?.humanCheck ?? false;
   const siteKey = env.turnstileSiteKey;
+  // A site key in this build means a token is always required, whatever an older server says; the server is the real gate.
+  const needsCheck = !!siteKey || (info.data?.humanCheck ?? false);
   const missingKey = needsCheck && !siteKey;
   const claiming = claim.isPending ? claim.variables?.symbols[0]?.toUpperCase() : undefined;
 
@@ -132,17 +133,16 @@ export default function FaucetScreen() {
                       <b className="font-semibold">{r.label}</b>
                       <small className="truncate text-xs text-t3">{r.name}</small>
                     </span>
-                    <span className="mr-1 text-sm text-t2 tabular-nums">{nf(r.amount, 0)}</span>
-                    <button
+                                    <button
                       type="button"
                       disabled={disabled}
                       onClick={() => submit(r.key, r.symbol, r.label, r.amount)}
                       className={cx(
-                        "inline-flex h-9 w-28 shrink-0 items-center justify-center rounded-xl text-sm font-semibold tabular-nums transition active:scale-[.97] disabled:cursor-not-allowed disabled:active:scale-100",
+                        "inline-flex h-9 min-w-36 shrink-0 px-3 items-center justify-center rounded-xl text-sm font-semibold tabular-nums transition active:scale-[.97] disabled:cursor-not-allowed disabled:active:scale-100",
                         locked ? "bg-s2 text-t3" : "bg-ac text-acink hover:opacity-90 disabled:bg-s2 disabled:text-t3 disabled:opacity-100",
                       )}
                     >
-                      {busy ? "Minting…" : locked ? countdown(left) : soldOut ? "Sold out" : "Claim"}
+                      {busy ? "Minting…" : locked ? countdown(left) : soldOut ? "Sold out" : `Claim ${nf(r.amount, 0)} ${r.label}`}
                     </button>
                   </li>
                 );
@@ -154,7 +154,7 @@ export default function FaucetScreen() {
         <div className="flex flex-col gap-4">
           <Card>
             <h2 className="text-lg font-semibold">Human check</h2>
-            <p className="mt-1 text-[13px] text-t2">{needsCheck ? "Pass the check once, then press Claim on any token." : "Press Claim on any token."}</p>
+            <p className="mt-1 text-[13px] text-t2">{needsCheck ? "Complete the check below to unlock the Claim buttons." : "Press Claim on any token."}</p>
             {needsCheck && siteKey && (
               <div className="mt-3">
                 <Turnstile siteKey={siteKey} handle={widget} onToken={setToken} onError={setCheckError} />
