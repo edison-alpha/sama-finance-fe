@@ -25,7 +25,9 @@ export function CirclesToolbar({ tab, onTab, counts, sort, onSort, view, onView 
           </button>
         ))}
       </div>
-      <SheetPill label="Sort by" value={sort} onChange={onSort} options={SORTS} className="hidden phone:inline-flex" />
+      <div className="hidden shrink-0 phone:block">
+        <SheetPill label="Sort by" value={sort} onChange={onSort} options={SORTS} />
+      </div>
       <Segmented
         className="phone:hidden"
         label="Show"

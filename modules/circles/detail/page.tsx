@@ -47,8 +47,10 @@ export default function CirclePage({ id }: { id: string }) {
 
   const name = `${tokenLabel(circle.a)} ↔ ${tokenLabel(circle.b)}`;
   const matches: ClosedMatch[] = detail.matches.map((m, i) => ({ id: m.sig + i, title: `${tokenLabel(m.sell.replace(/x$/i, "").toUpperCase())} sold, ${money(m.usd, 2)}`, detail: `round ${m.round} · ${shortAddress(m.owner, 4, 4)}`, at: m.ts }));
+  // An indexer older than this build sends no 24h figure for one Circle: add up the matches of the last day instead.
+  const matched24h = Number.isFinite(circle.matchedUsd) ? circle.matchedUsd : detail.matches.filter((m) => m.ts >= now - 86_400_000).reduce((sum, m) => sum + m.usd, 0);
   const stats: Array<[string, string]> = [
-    ["Matched 24h", money(circle.matchedUsd, 0)],
+    ["Matched 24h", money(matched24h, 0)],
     ["Matched all time", money(detail.volume_usd, 0)],
     ["Rings settled", String(detail.rings)],
     ["Wallets", String(detail.people)],
