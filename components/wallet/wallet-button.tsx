@@ -76,14 +76,14 @@ export function WalletButton() {
 
   return (
     <>
-      <button type="button" popoverTarget={MENU_ID} aria-haspopup="menu" aria-label={`Wallet ${shortAddress(address)}`} className={cx(pill, "border border-cardbd bg-s1 pr-3.5 pl-1.5 hover:bg-s2 phone:order-first phone:mr-auto phone:h-12 phone:border-0 phone:bg-transparent phone:pr-2 phone:pl-0 phone:hover:bg-transparent")}>
+      <button type="button" popoverTarget={MENU_ID} aria-haspopup="menu" aria-label={`Wallet ${shortAddress(address)}`} className={cx(pill, "border border-cardbd bg-s1 px-4 hover:bg-s2 phone:order-first phone:mr-auto phone:h-12 phone:border-0 phone:bg-transparent phone:pr-2 phone:pl-0 phone:hover:bg-transparent")}>
         <span className="hidden size-10 shrink-0 overflow-hidden rounded-full phone:block [&>*]:size-full">
           <WalletAvatar address={address} walletName={walletName} size={40} />
         </span>
-        <span className="phone:hidden">
-          <WalletAvatar address={address} walletName={walletName} size={28} />
+        <span className="flex phone:hidden">
+          <Icon name="wallet" size={18} className="block shrink-0 text-t2" />
         </span>
-        <span className="font-mono text-sm leading-none font-medium phone:hidden">{shortAddress(address)}</span>
+        <span className="font-mono text-sm leading-none font-bold phone:hidden">{shortAddress(address)}</span>
         <span className="hidden flex-col items-start text-left leading-tight phone:flex">
           <b className="font-mono text-[15px] font-semibold">{shortAddress(address)}</b>
           <small className="flex items-center gap-1 text-[13px] font-normal text-t2">
@@ -91,7 +91,6 @@ export function WalletButton() {
             Connected
           </small>
         </span>
-        <Icon name="chev-down" size={16} className="text-t2 max-[600px]:hidden phone:hidden" />
       </button>
       <div
         id={MENU_ID}
