@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { clockTime, money } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRange } from "@/modules/charts/hooks/useRange";
-import { HistoryChart, RangeSwitch } from "@/modules/charts/components/history-chart";
+import { HistoryChart, RangeSelect } from "@/modules/charts/components/history-chart";
 import { portfolioSeries } from "@/modules/charts/utils/series";
 import { useFetchChart } from "@/modules/indexer/hooks/useIndexer";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
@@ -40,8 +40,11 @@ export function ValueHero({ total, now }: { total: number; now: number }) {
   const hidden = mask(text) !== text;
 
   return (
-    <section className="flex flex-col phone:relative phone:items-center phone:text-center">
-      <div className="flex items-center gap-1 text-sm text-t2 phone:h-9 phone:justify-center">
+    <section className="relative flex flex-col phone:items-center phone:text-center">
+      <div className="absolute top-0 right-0 z-10 flex min-h-7 items-center phone:h-9">
+        <RangeSelect range={range} onRange={setRange} />
+      </div>
+      <div className="flex min-h-7 items-center gap-1 text-sm text-t2 phone:h-9 phone:justify-center">
         Portfolio value
         <EyeToggle />
       </div>
@@ -50,12 +53,11 @@ export function ValueHero({ total, now }: { total: number; now: number }) {
         {hidden ? mask(text) : text.slice(0, dot)}
         {!hidden && <span className="text-t3">{text.slice(dot)}</span>}</>}
       </div>
-      <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-2 text-xs text-t3">
+      <div className="mt-2 flex w-full flex-wrap items-center gap-2 text-xs text-t3">
        <div className="flex items-center gap-2">
         {change != null && !hidden && <b className={change >= 0 ? "text-pos" : "text-neg"}>{change >= 0 ? "+" : ""}{change.toFixed(2)}% {range === "1" ? "today" : range === "7" ? "this week" : "this month"}</b>}
         <span>Prices from CoinGecko · {clockTime(now)}</span>
        </div>
-       <RangeSwitch range={range} onRange={setRange} />
       </div>
       <HistoryChart
         className="mt-5 w-full text-left"
