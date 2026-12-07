@@ -11,6 +11,7 @@ export const useFetchRounds = (page: number, size = 25) => useQuery({ queryKey: 
 export const useFetchRound = (n: number) => useQuery({ queryKey: [IDX_QUERY_KEY.ROUND, n], queryFn: ({ signal }) => api.getRound(n, signal), select: (r) => r.data, retry: false });
 export const useFetchAddress = (addr: string) => useQuery({ queryKey: [IDX_QUERY_KEY.ADDRESS, addr], queryFn: ({ signal }) => api.getAddress(addr, signal), select: (r) => r.data, refetchInterval: LIVE });
 export const useFetchCircles = () => useQuery({ queryKey: [IDX_QUERY_KEY.CIRCLES], queryFn: ({ signal }) => api.getCircles(signal), select: (r) => r.data, refetchInterval: 30_000 });
+export const useFetchCircleFee = () => useQuery({ queryKey: [IDX_QUERY_KEY.CIRCLES, "fee"], queryFn: ({ signal }) => api.getCircleFee(signal), select: (r) => r.data, staleTime: 300_000, retry: false });
 export const useFetchCircle = (id: string) => useQuery({ queryKey: [IDX_QUERY_KEY.CIRCLE, id], queryFn: ({ signal }) => api.getCircle(id, signal), select: (r) => r.data, retry: false, refetchInterval: LIVE });
 export const useFetchActivity = (address: string | null | undefined) => useQuery({ queryKey: [IDX_QUERY_KEY.ACTIVITY, address], queryFn: ({ signal }) => api.getActivity(address!, signal), select: (r) => r.data.items, enabled: !!address, refetchInterval: LIVE });
 export const useFetchVolume = (hours = 24) => useQuery({ queryKey: [IDX_QUERY_KEY.VOLUME, hours], queryFn: ({ signal }) => api.getVolume(hours, signal), select: (r) => r.data, refetchInterval: 30_000 });

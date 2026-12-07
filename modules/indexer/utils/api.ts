@@ -1,5 +1,5 @@
-import { onGet } from "@/services/api";
-import type { IdxActivity, IdxAddress, IdxCircle, IdxCircleDetail, IdxChart, IdxCoin, IdxNews, IdxOhlc, IdxPage, IdxPricebook, IdxSol, IdxRound, IdxRoundDetail, IdxStats, IdxTx, IdxTxDetail, IdxVolume } from "../types/indexer";
+import { onGet, onPost } from "@/services/api";
+import type { IdxActivity, IdxAddress, IdxCircle, IdxCircleDetail, IdxCircleFee, IdxChart, IdxCoin, IdxNews, IdxOhlc, IdxPage, IdxPricebook, IdxSol, IdxRound, IdxRoundDetail, IdxStats, IdxTx, IdxTxDetail, IdxVolume } from "../types/indexer";
 
 const o = (signal?: AbortSignal, params?: Record<string, string | number | undefined>) => ({ signal, params });
 
@@ -11,6 +11,9 @@ export const getRound = (n: number, signal?: AbortSignal) => onGet<IdxRoundDetai
 export const getAddress = (addr: string, signal?: AbortSignal) => onGet<IdxAddress>(`/idx/address/${addr}`, o(signal, { limit: 50 }));
 export const getCircles = (signal?: AbortSignal) => onGet<IdxPage<IdxCircle>>("/idx/circles", o(signal));
 export const getCircle = (id: string, signal?: AbortSignal) => onGet<IdxCircleDetail>(`/idx/circles/${id}`, o(signal, { limit: 30 }));
+export const getCircleFee = (signal?: AbortSignal) => onGet<IdxCircleFee>("/idx/circles/fee", o(signal));
+/** Records a Circle after its fee payment is on chain; the indexer re-checks the payment itself. */
+export const postCircle = (payload: { a: string; b: string; sig: string }) => onPost<{ id: string; a: string; b: string; creator: IdxCircle["creator"] }>("/idx/circles", { payload });
 export const getActivity = (address: string, signal?: AbortSignal) => onGet<{ items: IdxActivity[] }>("/idx/activity", o(signal, { address, limit: 100 }));
 export const getVolume = (hours: number, signal?: AbortSignal) => onGet<IdxVolume>("/idx/volume", o(signal, { hours }));
 export const getPricebook = (hours: number, signal?: AbortSignal) => onGet<IdxPricebook>("/idx/pricebook", o(signal, { hours }));

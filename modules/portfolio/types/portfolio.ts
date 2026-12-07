@@ -3,7 +3,9 @@ export type Activity =
   | { id: string; kind: "swap"; ts: number; from: [symbol: string, amount: number]; to: [symbol: string, amount: number]; matchedPct: number; circleId: string | null; circleName: string | null; savedUsd: number; failed?: boolean; returned?: boolean }
   | { id: string; kind: "rebalance"; ts: number; trades: number; usd: number; matchedPct: number; savedUsd: number; failed?: boolean }
   | { id: string; kind: "deposit"; ts: number; amount: number; address: string; symbol?: string }
-  | { id: string; kind: "withdraw"; ts: number; amount: number; address: string; symbol?: string };
+  | { id: string; kind: "withdraw"; ts: number; amount: number; address: string; symbol?: string }
+  /** Test tokens received from the devnet faucet. `sig` is the mint transaction. */
+  | { id: string; kind: "faucet"; ts: number; amount: number; symbol: string; sig: string };
 
 export type Balances = Record<string, number>;
 
