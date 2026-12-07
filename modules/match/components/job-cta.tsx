@@ -16,7 +16,8 @@ export type Job = { run: MatchRun; state: RunState; result: Result | null };
 export function useJob(kind: "swap" | "rebalance"): Job | null {
   const { run, state, result, seen } = useMatch();
   if (!run || !state || run.spec.kind !== kind) return null;
-  if (result && seen) return null;
+  // A failed order goes back to the normal button once seen; a success stays green until the person clicks "New swap" or "Done".
+  if (result && seen && result.outcome === "failed") return null;
   return { run, state, result };
 }
 
@@ -32,24 +33,62 @@ export function JobCta({ job }: { job: Job }) {
   const { run, state, result } = job;
   const done = !!result;
   const failed = result?.outcome === "failed";
-  const pm = done ? (failed ? 0 : 100) : state.total ? (state.matched / state.total) * 100 : 0;
+  const pm = done
+    ? failed
+      ? 0
+      : 100
+    : state.total
+      ? (state.matched / state.total) * 100
+      : 0;
   const pj = done ? 0 : state.total ? (state.jupiter / state.total) * 100 : 0;
   const swap = run.spec.kind === "swap";
-  const label = jobLabel(run, state, result ? { matchedPct: result.matchedPct, failed } : null);
-  const note = done ? (failed ? "Price moved past the guard. Nothing traded" : result.headline) : statusText(run, state.phase);
+  const label = jobLabel(
+    run,
+    state,
+    result ? { matchedPct: result.matchedPct, failed } : null,
+  );
+  const note = done
+    ? failed
+      ? "Price moved past the guard. Nothing traded"
+      : result.headline
+    : statusText(run, state.phase);
 
   return (
     <>
       <Cta
         tone="busy"
+        fill={
+          <>
+            <motion.i
+              className="absolute inset-y-0 left-0 bg-[color-mix(in_srgb,var(--ac)_30%,transparent)]"
+              initial={false}
+              animate={{ width: `${pm}%`, opacity: done ? 0 : 1 }}
+              transition={SPRING}
+            />
+            <motion.i
+              className="absolute inset-y-0 bg-[color-mix(in_srgb,var(--ac)_18%,transparent)]"
+              initial={false}
+              animate={{ left: `${pm}%`, width: `${pj}%` }}
+              transition={SPRING}
+            />
+          </>
+        }
         aria-label={`${label}. Open details`}
         onClick={() => router.push("/match")}
-        className={cx("cursor-pointer transition-colors duration-300", done && (failed ? "bg-[color-mix(in_srgb,var(--neg)_15%,var(--s1))]! text-neg!" : "bg-[color-mix(in_srgb,var(--pos)_15%,var(--s1))]! text-pos!"))}
+        className={cx(
+          "cursor-pointer transition-colors duration-300",
+          done &&
+            (failed
+              ? "bg-[color-mix(in_srgb,var(--neg)_15%,var(--s1))]! text-neg!"
+              : "bg-[color-mix(in_srgb,var(--pos)_15%,var(--s1))]! text-pos!"),
+        )}
       >
-        <motion.i className="absolute inset-y-0 left-0 bg-[color-mix(in_srgb,var(--ac)_30%,transparent)]" initial={false} animate={{ width: `${pm}%`, opacity: done ? 0 : 1 }} transition={SPRING} />
-        <motion.i className="absolute inset-y-0 bg-[color-mix(in_srgb,var(--ac)_18%,transparent)]" initial={false} animate={{ left: `${pm}%`, width: `${pj}%` }} transition={SPRING} />
         <span className="relative flex items-center gap-2.5 tabular-nums">
-          {done ? <Icon name={failed ? "alert" : "check"} size={18} /> : <Spinner />}
+          {done ? (
+            <Icon name={failed ? "alert" : "check"} size={18} />
+          ) : (
+            <Spinner />
+          )}
           <b className="font-semibold">{label}</b>
         </span>
       </Cta>
@@ -61,7 +100,12 @@ export function JobCta({ job }: { job: Job }) {
         {done && (
           <>
             {" · "}
-            <button type="button" onClick={() => (failed ? start(run.spec, { retry: true }) : clear())}>
+            <button
+              type="button"
+              onClick={() =>
+                failed ? start(run.spec, { retry: true }) : clear()
+              }
+            >
               {failed ? "Try again" : swap ? "New swap" : "Done"}
             </button>
           </>

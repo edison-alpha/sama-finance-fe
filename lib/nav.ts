@@ -18,7 +18,7 @@ export const NAV: NavSection[] = [
     title: "Portfolio",
     items: [
       { label: "Home", href: "/", icon: "home" },
-      { label: "Rebalance", href: "/rebalance", icon: "rebalance", also: ["/swap", "/orders"] },
+      { label: "Rebalance", href: "/swap", icon: "rebalance", also: ["/rebalance", "/orders"] },
       { label: "Target", href: "/target", icon: "target" },
       { label: "Activity", href: "/activity", icon: "activity" },
     ],

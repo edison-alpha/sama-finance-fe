@@ -1,0 +1,38 @@
+# Backtest of the rebalancing method
+
+Run: `node modules/rebalance/backtest/run.mjs` (Node 22+). The simulator calls the same `bandStatus` and `sizeTrades`
+the app uses. Data: `prices.json`, 365 daily closes (2025-12-08 to 2026-12-07) for 17 tokenized stocks from the SAMA
+indexer (CoinGecko Pro). 300 random portfolios of 4 stocks plus 10% USDC. Cost is charged per dollar of order.
+
+## What it shows (30 bps per order, full year, mean over the 300 portfolios)
+
+| Policy | Return | Volatility | Sharpe | Max drawdown | Turnover | Rebalances | vs buy & hold |
+|---|---|---|---|---|---|---|---|
+| Buy & hold | -11.42% | 27.9% | -0.25 | -23.2% | 0x | 0 | |
+| Calendar daily | -10.73% | 30.1% | -0.17 | -24.7% | 2.40x | 364 | +0.69 pts |
+| Calendar weekly | -11.27% | 29.9% | -0.19 | -24.7% | 0.92x | 52 | +0.15 pts |
+| Calendar monthly | -9.87% | 30.0% | -0.15 | -24.2% | 0.47x | 12 | +1.55 pts |
+| **Band 5pt / 20% (shipped)** | -10.97% | 29.7% | -0.19 | -24.5% | **0.33x** | **5** | +0.45 pts |
+| Band 5/20 + hold back buys in a downtrend | -10.52% | 28.2% | -0.20 | -23.2% | 0.59x | 65 | +0.90 pts |
+
+## Honest reading
+
+- Rebalancing beat buy & hold by 0.2 to 1.6 points in this sample. That is small, and every policy still lost money:
+  these stocks fell a median 10% over the year.
+- Rebalancing did **not** lower volatility or drawdown here (slightly higher). Do not market it as risk reduction.
+- The band's measurable advantage is **cost**: about the same result as weekly with roughly a third of the turnover
+  (0.33x vs 0.92x) and 5 trades a year instead of 52. At 50 bps a month of weekly trading gives back all of its edge.
+- A monthly calendar scored best on return. A schedule is easy to front-run on a public book, which is the research
+  point against it; SAMA seals orders in a batch, which blunts that. Treat monthly vs band as undecided.
+- Holding back buys in a downtrend added about 0.45 points over the plain band but needed 65 trades instead of 5 and
+  did not improve Sharpe. So it is offered as an optional suggestion, not applied automatically.
+- Train/test: the band picked on the first half (2pt/30%) did **not** carry to the second half (-0.47 pts vs the default
+  5/20 at +0.05). The default is not tuned, and tuning on one year would be overfitting. 5/20 stays as a research
+  starting value.
+
+## Limits
+
+One year, one market regime (falling), one data source. The 300 portfolios share the same market path, so they are not
+300 independent trials and no significance is claimed. The cost per order is assumed (SAMA charges no fee; the real
+cost is the unmatched part sent to Jupiter, which is unknown until more rounds run). Fundamentals are shown as context
+and were **not** backtested; the filings give point-in-time data, but that test has not been built.
