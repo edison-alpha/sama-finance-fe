@@ -31,7 +31,8 @@ export default function OverviewScreen() {
   );
 
   const connected = ready && !!address;
-  const loading = connected && isLoading;
+  // Until the wallet SDK has loaded we cannot tell signed-in from signed-out, so show placeholders instead of "Not connected".
+  const loading = !ready || (connected && isLoading);
   const emptyHint = !connected ? "Connect a wallet to see your holdings." : loading ? `Reading your wallet on Solana ${env.cluster}…` : `Nothing here yet. Send USDC or a tokenized stock on Solana ${env.cluster} to your address.`;
 
   return (
@@ -70,7 +71,7 @@ export default function OverviewScreen() {
         <AssetTable lines={lines} total={totalUsd} />
       )}
       <div className="narrow:mt-6">
-        <RecentActivity activities={activities} now={now} />
+        <RecentActivity activities={activities} now={now} pending={!ready} />
       </div>
     </div>
   );

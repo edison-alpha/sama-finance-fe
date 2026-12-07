@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons/icon";
 import { clockTime } from "@/lib/format";
+import { SkeletonLines } from "@/components/ui/skeleton";
 import { brief } from "@/modules/portfolio/utils/describe";
 import type { Activity } from "@/modules/portfolio/types/portfolio";
 import { cx } from "@/utils/cx";
@@ -10,11 +11,13 @@ import { cx } from "@/utils/cx";
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 
 /** The three latest history lines. Each opens the activity list. */
-export function RecentActivity({ activities, now }: { activities: Activity[]; now: number }) {
+export function RecentActivity({ activities, now, pending }: { activities: Activity[]; now: number; pending?: boolean }) {
   return (
     <section>
       <h2 className="mt-7 mb-2 text-lg font-semibold">Recent activity</h2>
-      {activities.length === 0 ? (
+      {pending && activities.length === 0 ? (
+        <SkeletonLines lines={3} />
+      ) : activities.length === 0 ? (
         <p className="text-[13px] text-t3">No activity yet.</p>
       ) : (
         activities.slice(0, 3).map((a) => {
