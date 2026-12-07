@@ -2,7 +2,7 @@ import { onGet } from "@/services/api";
 import type { LiveAsset } from "@/modules/assets/types/asset";
 import { address } from "@solana/kit";
 import { NO_SOL } from "@/lib/tx-error";
-import { buildOrderTx, confirm, findAta, rpc } from "./build";
+import { buildOrderTx, confirm, findAta, rpc, toAtoms } from "./build";
 import { getWindow, postUserOrder } from "./bot-api";
 
 export type PlaceDeps = {
@@ -49,7 +49,9 @@ export async function placeOrder(deps: PlaceDeps, o: { from: string; to: string;
   await requireFeeSol(deps.address);
   // The program rejects an order bigger than the token account's balance (NotApproved), so check first.
   const sellAta = await findAta(deps.address, sell);
-  const bal = await rpc.getTokenAccountBalance(sellAta).send().then((r) => Number(r.value.uiAmountString ?? r.value.uiAmount ?? 0), () => 0);
+  const balRes = await rpc.getTokenAccountBalance(sellAta).send().then((r) => r.value, () => null);
+  const bal = Number(balRes?.uiAmountString ?? 0);
+  console.info("[SAMA place]", { sell: sell.symbol, mint: sell.mint, program: sell.tokenProgram, decimals: sell.decimals, sellAta, balanceAtoms: balRes?.amount, sellAtoms: toAtoms(o.amount, sell.decimals).toString(), amount: o.amount });
   if (bal <= 0) throw new Error(`You have no ${sell.label} in this wallet to sell.`);
   if (o.amount > bal) {
     if (o.amount > bal * 1.02) throw new Error(`Not enough ${sell.label}: you hold ${bal}, the order needs ${o.amount}.`);
