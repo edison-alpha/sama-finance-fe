@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useMotionValueEvent, useScroll } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components/icons/icon";
+import { NetworkBadge } from "@/components/shell/network-badge";
 import { IconButton } from "@/components/ui/button";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { JobPill } from "@/modules/match/components/job-pill";
@@ -75,6 +76,7 @@ export function Topbar() {
             <Icon name="settings" />
           </IconButton>
           <JobPill />
+          <NetworkBadge />
           <WalletButton />
         </div>
         {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
