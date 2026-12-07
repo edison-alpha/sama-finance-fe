@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { money } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "@/components/wallet/session-context";
 import { useRange } from "@/modules/charts/hooks/useRange";
 import { HistoryChart, RangeSelect } from "@/modules/charts/components/history-chart";
 import { portfolioSeries } from "@/modules/charts/utils/series";
@@ -27,6 +28,7 @@ function EyeToggle() {
 /** Portfolio value, the change over the chosen range and the chart. */
 export function ValueHero({ total }: { total: number; now?: number }) {
   const mask = useMasked();
+  const { ready } = useSession();
   const { balances, isLoading } = usePortfolio();
   const [range, setRange] = useRange();
   const held = Object.keys(balances).filter((s) => balances[s]! > 0).slice(0, 14);
@@ -49,7 +51,7 @@ export function ValueHero({ total }: { total: number; now?: number }) {
         <EyeToggle />
       </div>
       <div className="mt-1.5 text-[clamp(36px,4.4vw,48px)] leading-[1.15] font-bold tracking-tight tabular-nums max-[600px]:text-4xl">
-        {isLoading && total === 0 ? <Skeleton className="h-11 w-56 max-w-full phone:mx-auto" /> : <>
+        {!ready || (isLoading && total === 0) ? <Skeleton className="h-11 w-56 max-w-full phone:mx-auto" /> : <>
         {hidden ? mask(text) : text.slice(0, dot)}
         {!hidden && <span className="text-t3">{text.slice(dot)}</span>}</>}
       </div>
@@ -61,7 +63,7 @@ export function ValueHero({ total }: { total: number; now?: number }) {
       <HistoryChart
         className="mt-5 w-full text-left"
         fill
-        loading={chartQ.isLoading}
+        loading={!ready || chartQ.isLoading}
         points={hidden ? [] : points}
         range={range}
         onRange={setRange}
