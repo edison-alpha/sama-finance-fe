@@ -2,7 +2,7 @@ import { onGet } from "@/services/api";
 import type { LiveAsset } from "@/modules/assets/types/asset";
 import { address } from "@solana/kit";
 import { NO_SOL } from "@/lib/tx-error";
-import { buildOrderTx, confirm, rpc } from "./build";
+import { buildOrderTx, confirm, findAta, rpc } from "./build";
 import { getWindow, postUserOrder } from "./bot-api";
 
 export type PlaceDeps = {
@@ -47,6 +47,14 @@ export async function placeOrder(deps: PlaceDeps, o: { from: string; to: string;
   const w0 = await getWindow();
   if (!w0.tradable.includes(sell.symbol) || !buy.symbol || !w0.tradable.includes(buy.symbol)) throw new Error(`${!w0.tradable.includes(sell.symbol) ? sell.label : buy.label} is not enabled for trading yet.`);
   await requireFeeSol(deps.address);
+  // The program rejects an order bigger than the token account's balance (NotApproved), so check first.
+  const sellAta = await findAta(deps.address, sell);
+  const bal = await rpc.getTokenAccountBalance(sellAta).send().then((r) => Number(r.value.uiAmountString ?? r.value.uiAmount ?? 0), () => 0);
+  if (bal <= 0) throw new Error(`You have no ${sell.label} in this wallet to sell.`);
+  if (o.amount > bal) {
+    if (o.amount > bal * 1.02) throw new Error(`Not enough ${sell.label}: you hold ${bal}, the order needs ${o.amount}.`);
+    o = { ...o, amount: bal }; // plan was priced slightly above the real balance; sell what is there
+  }
   const [pid, round] = await Promise.all([getProgramId(), openRound(deps)]);
   deps.onStatus?.("Confirm in your wallet…");
   const built = await buildOrderTx({
