@@ -12,21 +12,24 @@ import { addressUrl } from "@/lib/solana";
 import { useFetchStats } from "@/modules/indexer/hooks/useIndexer";
 import { useBotStatus, useControlBots } from "./hooks/useBots";
 import { adminToken } from "./utils/api";
-import type { BotSettings } from "./types/admin";
+import type { BotSettings, ResolveStatus } from "./types/admin";
 
 const FIELDS: Array<{ key: keyof BotSettings; label: string; hint: string; step?: number }> = [
-  { key: "minRings", label: "Rings per round (min)", hint: "1 to 8" },
-  { key: "maxRings", label: "Rings per round (max)", hint: "1 to 8" },
-  { key: "minUsd", label: "Order size min (USD)", hint: "per wallet" },
-  { key: "maxUsd", label: "Order size max (USD)", hint: "per wallet" },
-  { key: "windowS", label: "Round window (s)", hint: "30 to 300" },
+  { key: "counterAgents", label: "Resolver agents", hint: "2 to 40, each answers one user order per round" },
+  { key: "windowS", label: "Round window (s)", hint: "30 to 300, a round is always open for users" },
+  { key: "coverPairs", label: "Also walk unmatched pairs", hint: "0 = only resolve user orders, 1 = also trade every pair not matched yet" },
+  { key: "minRings", label: "Heartbeat rings per round (min)", hint: "1 to 8, keep low to push few transactions" },
+  { key: "maxRings", label: "Heartbeat rings per round (max)", hint: "1 to 8" },
+  { key: "minUsd", label: "Heartbeat size min (USD)", hint: "per wallet" },
+  { key: "maxUsd", label: "Heartbeat size max (USD)", hint: "per wallet" },
   { key: "pauseMinS", label: "Pause between rounds, min (s)", hint: "0 to 600" },
   { key: "pauseMaxS", label: "Pause between rounds, max (s)", hint: "0 to 600" },
   { key: "agents", label: "Agents (trading wallets)", hint: "4 to 200, new wallets are created" },
-  { key: "counterAgents", label: "Counter agents (user orders)", hint: "2 to 40" },
-  { key: "targetCircles", label: "Circles to cover", hint: "pairs to trade once" },
   { key: "threeLegShare", label: "Share of 3-wallet rings", hint: "0 to 1", step: 0.05 },
 ];
+
+const STATUS_TONE: Record<ResolveStatus, "busy" | "steady" | "quiet" | "warn"> = { settled: "busy", matching: "steady", received: "quiet", missed: "warn", rejected: "warn", failed: "warn" };
+const STATUS_LABEL: Record<ResolveStatus, string> = { settled: "Resolved", matching: "Matching", received: "Received", missed: "No open round", rejected: "Rejected", failed: "Failed" };
 
 function Login({ onDone }: { onDone: () => void }) {
   const [v, setV] = useState("");
@@ -63,6 +66,7 @@ export default function AdminPage() {
   if (!authed) return <Login onDone={() => setAuthed(true)} />;
   if (!s) return <Card className="mx-auto my-10 max-w-110"><p className="text-t2">{q.error ? (q.error as Error).message : "Connecting to the agents…"}</p></Card>;
 
+  const r = s.resolver;
   const low = s.balances.items.filter((w) => w.sol < 0.02);
   const pct = Math.min(100, Math.round((s.circles.covered / Math.max(1, s.circles.target)) * 100));
   const change = (k: keyof BotSettings, v: string) => setDraft({ ...draft, [k]: Number(v) });
@@ -72,7 +76,7 @@ export default function AdminPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-[26px] font-semibold tracking-tight"><Icon name="robot" size={28} />Agent admin</h1>
-          <p className="mt-1 text-sm text-t2">Devnet agents: they place real orders, settle rings and fill the explorer. Up {uptime(s.uptime_s)} · program {shortAddress(s.program, 5, 5)}</p>
+          <p className="mt-1 text-sm text-t2">Devnet agents resolve and match user swaps and rebalances, and keep a light heartbeat so a round is always open. Up {uptime(s.uptime_s)} · program {shortAddress(s.program, 5, 5)}</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge tone={s.paused ? "warn" : "busy"}>{s.paused ? "Paused" : "Running"}</Badge>
@@ -82,8 +86,38 @@ export default function AdminPage() {
       </div>
 
       <Card className="flex flex-col gap-4">
-        <StatGrid stats={[{ label: "Rounds run", value: s.stats.rounds.toLocaleString("en-US") }, { label: "Rings settled", value: s.stats.rings.toLocaleString("en-US") }, { label: "User orders matched", value: `${s.stats.userRings}/${s.stats.userOrders}` }, { label: "Errors", value: String(s.stats.errors), good: s.stats.errors === 0 }]} />
+        <StatGrid stats={[{ label: "User orders received", value: r.received.toLocaleString("en-US") }, { label: "Resolved", value: r.settled.toLocaleString("en-US"), good: r.settled > 0 }, { label: "Success rate", value: r.success_pct == null ? "none yet" : `${r.success_pct}%`, good: (r.success_pct ?? 0) >= 95 }, { label: "Avg time to resolve", value: r.settled ? `${r.avg_latency_s} s` : "none yet" }]} />
         <StatGrid stats={[{ label: "Volume, all time", value: money(idx?.volume_usd ?? 0, 0) }, { label: "Volume, 24h", value: money(idx?.volume_24h_usd ?? 0, 0) }, { label: "Circles with matches", value: String(idx?.circles ?? 0) }, { label: "Transactions", value: (idx?.txs ?? 0).toLocaleString("en-US") }]} />
+      </Card>
+
+      <Card>
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Resolver</h2>
+          <p className="text-sm text-t2">
+            {r.pending} matching now · {r.failed} failed · {r.rejected} rejected · {r.missed} arrived with no open round · {r.counter_agents} resolver agents · {s.stats.rounds} rounds, {s.stats.rings} rings settled
+          </p>
+        </div>
+        {r.recent.length === 0 ? (
+          <p className="mt-2 text-sm text-t2">No user order has reached the agents yet. When a user swaps or rebalances, each order shows up here with its result.</p>
+        ) : (
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-150 text-left text-sm">
+              <thead className="text-xs text-t3"><tr><th className="py-1.5 font-medium">When</th><th className="font-medium">Wallet</th><th className="font-medium">Pair</th><th className="font-medium">Round</th><th className="font-medium">Result</th><th className="text-right font-medium">Time</th></tr></thead>
+              <tbody>
+                {r.recent.map((x) => (
+                  <tr key={`${x.at}-${x.owner}`} className="border-t border-bd align-top">
+                    <td className="py-1.5 text-t2">{age(x.at)}</td>
+                    <td className="font-mono text-[13px]">{x.owner ? shortAddress(x.owner, 5, 5) : "-"}</td>
+                    <td>{x.pair || "-"}</td>
+                    <td className="tabular-nums">{x.round ?? "-"}</td>
+                    <td><Badge tone={STATUS_TONE[x.status]}>{STATUS_LABEL[x.status]}</Badge>{x.reason && <span className="ml-2 text-xs text-t3">{x.reason}</span>}</td>
+                    <td className="text-right tabular-nums">{x.status === "settled" ? `${(x.ms / 1000).toFixed(1)} s` : "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
 
       <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1">
@@ -92,9 +126,9 @@ export default function AdminPage() {
           {s.batch ? (
             <p className="mt-2 text-sm text-t2">Round #{s.batch.no} · <b className="text-t1">{s.batch.phase}</b> · {s.batch.user_rings} user ring(s){s.batch.phase === "open" ? ` · closes in ${Math.max(0, Math.round(s.batch.closes_at - Date.now() / 1000))} s` : ""}</p>
           ) : <p className="mt-2 text-sm text-t2">No round yet.</p>}
-          <h3 className="mt-4 text-sm font-medium text-t2">Circles covered</h3>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-s2"><div className="h-full bg-match" style={{ width: `${pct}%` }} /></div>
-          <p className="mt-1.5 text-sm text-t2">{s.circles.covered} of {s.circles.target} ({pct}%) · {s.circles.unvisited} pairs not visited yet · {s.universe} stocks + USDC tradable</p>
+          <h3 className="mt-4 text-sm font-medium text-t2">Pairs matched so far</h3>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-s2"><div className="h-full bg-match" style={{ width: `${Math.max(pct, s.circles.covered > 0 ? 1 : 0)}%` }} /></div>
+          <p className="mt-1.5 text-sm text-t2">{s.circles.covered} of {s.circles.target.toLocaleString("en-US")} possible pairs ({pct}%) · every one of the {s.tradable.length} tradable assets can be swapped with every other</p>
           {s.stats.lastRoundAt > 0 && <p className="mt-1 text-xs text-t3">Last round settled {age(s.stats.lastRoundAt)}</p>}
           {s.stats.lastError && <p className="mt-2 text-xs text-neg">Last error: {s.stats.lastError}</p>}
         </Card>
