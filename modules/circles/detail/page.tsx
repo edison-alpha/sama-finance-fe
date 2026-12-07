@@ -3,6 +3,7 @@
 import { cx } from "@/utils/cx";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { CircleCreator } from "../components/circle-creator";
 import { ShareCircleModal } from "../components/share-circle-modal";
 import { Icon } from "@/components/icons/icon";
 import { TokenStack } from "@/components/token/token-logo";
@@ -75,6 +76,7 @@ export default function CirclePage({ id }: { id: string }) {
             <CircleBadge status={circle.status} />
           </h1>
           <p className="mt-1 text-sm text-t2">{detail.people} wallets have settled here, {detail.rings} rings so far. Orders are matched together when each round closes.</p>
+          <CircleCreator creator={detail.creator} />
         </div>
         <div className="flex gap-2 phone:w-full">
           <button type="button" onClick={() => setSharing(true)} className={cx(buttonClass({}), "phone:flex-1")}>

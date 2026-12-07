@@ -9,7 +9,10 @@ export type IdxRoundDetail = IdxRound & {
   rings: { batch_no: number; ring_index: number; ts: number; sig: string; legs: number; volume_usd: number; circles: string[] }[];
   orders: { order: string; owner: string; sell: string; sell_amount: string; status: string; sig: string }[];
 };
-export type IdxCircle = { id: string; a: string; b: string; people: number; fills: number; rings: number; volume_usd: number; volume_24h_usd: number; fills_24h: number; last_at: number; first_at: number };
+/** Who made a Circle by paying the creation fee. Circles that opened by themselves from a first match have none. */
+export type IdxCreator = { address: string; at: number; fee_sig: string; fee_usd: number };
+export type IdxCircleFee = { enabled: boolean; fee_usd: number; treasury: string | null; symbol: string; mint: string | null; decimals: number };
+export type IdxCircle = { id: string; creator?: IdxCreator | null; a: string; b: string; people: number; fills: number; rings: number; volume_usd: number; volume_24h_usd: number; fills_24h: number; last_at: number; first_at: number };
 export type IdxCircleDetail = IdxCircle & { matches: { owner: string; bot: boolean; sig: string; ts: number; round: number; sell: string; buy: string; usd: number; give: string; receive: string }[] };
 export type IdxAddress = {
   address: string;

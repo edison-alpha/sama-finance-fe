@@ -21,7 +21,7 @@ const TABS: Array<{ value: Tab; label: string }> = [
   { value: "rebalances", label: "Rebalances" },
   { value: "transfers", label: "Transfers" },
 ];
-const KINDS: Record<Tab, Activity["kind"][]> = { all: ["swap", "rebalance", "deposit", "withdraw"], swaps: ["swap"], rebalances: ["rebalance"], transfers: ["deposit", "withdraw"] };
+const KINDS: Record<Tab, Activity["kind"][]> = { all: ["swap", "rebalance", "deposit", "withdraw", "faucet"], swaps: ["swap"], rebalances: ["rebalance"], transfers: ["deposit", "withdraw", "faucet"] };
 
 /** The `/activity` screen: every swap, rebalance and transfer, grouped by day. */
 export default function ActivityScreen() {

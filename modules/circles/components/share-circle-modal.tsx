@@ -7,6 +7,7 @@ import { Modal, useDismiss } from "@/components/ui/modal";
 import { IconButton } from "@/components/ui/button";
 import { useToast } from "@/components/shell/toast-provider";
 import { cx } from "@/utils/cx";
+import { ShareArt } from "./share-art";
 
 type Props = { a: string; b: string; name: string; stats: Array<[string, string]>; path: string; onClose: () => void };
 
@@ -45,19 +46,20 @@ function Body({ a, b, name, stats, path }: Omit<Props, "onClose">) {
       </div>
 
       {/* what people will see: the pair and its figures */}
-      <div className="relative overflow-hidden rounded-3xl border border-cardbd bg-field p-5">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full bg-[color-mix(in_srgb,var(--ac)_22%,transparent)] blur-3xl" />
+      <div className="relative flex min-h-56 flex-col justify-between overflow-hidden rounded-3xl border border-white/10 p-5 text-white">
+        <ShareArt />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-br from-black/35 via-transparent to-transparent" />
         <div className="relative flex items-center gap-3.5">
-          <TokenStack symbols={[a, b]} size={44} overlap="-ml-3" ring="ring-[var(--in)]" />
+          <TokenStack symbols={[a, b]} size={44} overlap="-ml-3" ring="ring-black/25" />
           <div className="min-w-0">
             <b className="block truncate text-[19px] font-semibold tracking-tight">{name}</b>
-            <small className="text-[13px] text-t2">Circle on SAMA</small>
+            <small className="text-[13px] text-white/75">Circle on SAMA</small>
           </div>
         </div>
-        <dl className="relative mt-4 grid grid-cols-2 gap-2">
+        <dl className="relative mt-8 grid grid-cols-2 gap-2">
           {stats.slice(0, 2).map(([k, v]) => (
-            <div key={k} className="rounded-2xl bg-s1 px-3.5 py-2.5">
-              <dt className="text-xs text-t3">{k}</dt>
+            <div key={k} className="rounded-2xl border border-white/10 bg-black/35 px-3.5 py-2.5 backdrop-blur-md">
+              <dt className="text-xs text-white/65">{k}</dt>
               <dd className="mt-0.5 text-[17px] font-semibold tabular-nums">{v}</dd>
             </div>
           ))}

@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSession } from "@/components/wallet/session-context";
 import { useAssets } from "@/modules/assets/components/assets-provider";
+import { useFaucetInfo } from "@/modules/faucet/hooks/useClaimFaucet";
 import { useFetchActivity } from "@/modules/indexer/hooks/useIndexer";
 import { PORTFOLIO_QUERY_KEY, useFetchWalletBalances } from "@/modules/portfolio/hooks/useFetchWalletBalances";
 import { DEFAULT_TARGET, type Activity, type Balances, type Target } from "@/modules/portfolio/types/portfolio";
@@ -33,6 +34,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const balancesQuery = useFetchWalletBalances(address);
   const activityQuery = useFetchActivity(address);
+  const faucetHistory = useFaucetInfo(address).data?.history;
   const [target, setTargetState] = useState<Target>(DEFAULT_TARGET);
   // The target is the person's own choice of assets and shares; it is kept in this browser, per wallet.
   const targetKey = address ? `sama-target:${address}` : null;
@@ -62,9 +64,10 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     return out;
   }, [balancesQuery.data, byMint]);
 
-  const activities = useMemo<Activity[]>(
-    () =>
-      (activityQuery.data ?? []).map((a) => ({
+  const activities = useMemo<Activity[]>(() => {
+    // Test tokens from the faucet are not SAMA transactions, so the indexer never sees them; the faucet keeps its own list.
+    const received: Activity[] = (faucetHistory ?? []).map((h) => ({ id: `faucet-${h.sig}-${h.symbol}`, kind: "faucet" as const, ts: h.ts, amount: h.amount, symbol: h.symbol, sig: h.sig }));
+    const swaps: Activity[] = (activityQuery.data ?? []).map((a) => ({
         id: a.id,
         kind: "swap" as const,
         ts: a.ts,
@@ -74,9 +77,9 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         circleId: a.circle,
         circleName: `${a.sell_symbol} · ${a.buy_symbol}`,
         savedUsd: 0,
-      })),
-    [activityQuery.data],
-  );
+      }));
+    return [...swaps, ...received].sort((x, y) => y.ts - x.ts);
+  }, [activityQuery.data, faucetHistory]);
 
   const refresh = useCallback(() => void queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY.BALANCES] }), [queryClient]);
 

@@ -14,6 +14,8 @@ export type FaucetInfo = {
   /** Seconds each token is still locked for this wallet, keyed by upper-case symbol. A token that is free is absent. */
   cooldowns: Record<string, number>;
   remainingToday: number;
+  /** What this wallet received from the faucet, newest first. */
+  history: { symbol: string; label: string; amount: number; sig: string; ts: number }[];
 };
 
 /** Thrown with the server's message; `retryInS` is set when the wallet has to wait. */
@@ -39,6 +41,7 @@ export async function getFaucetInfo(address: string, signal?: AbortSignal): Prom
     limits: { walletCooldownS: raw.limits?.walletCooldownS ?? 86_400, perIpPerDay: raw.limits?.perIpPerDay ?? 10, globalPerDay: raw.limits?.globalPerDay ?? 300 },
     cooldowns: raw.cooldowns ?? {},
     remainingToday: raw.remainingToday ?? raw.limits?.globalPerDay ?? 300,
+    history: raw.history ?? [],
   };
 }
 

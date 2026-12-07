@@ -16,7 +16,7 @@ export function ActivityRow({ activity: a, now, onOpen }: { activity: Activity; 
         <TokenStack symbols={[a.from[0], a.to[0]]} size={24} overlap="-ml-2" />
       ) : (
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-s2 text-t2">
-          <Icon name={a.kind === "rebalance" ? "rebalance" : a.kind === "deposit" ? "deposit" : "withdraw"} size={18} />
+          <Icon name={a.kind === "rebalance" ? "rebalance" : a.kind === "faucet" ? "water" : a.kind === "deposit" ? "deposit" : "withdraw"} size={18} />
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col leading-tight">

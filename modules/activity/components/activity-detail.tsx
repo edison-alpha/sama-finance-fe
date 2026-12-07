@@ -7,12 +7,13 @@ import { MatchBar } from "@/components/ui/match-bar";
 import { KeyValue } from "@/components/ui/key-value";
 import { Drawer } from "@/components/ui/drawer";
 import { money, tokenAmountPrecise } from "@/lib/format";
+import { txUrl } from "@/lib/solana";
 import type { Activity } from "@/modules/portfolio/types/portfolio";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import { PRICE_GUARD_PCT } from "@/modules/swap/constants/swap";
 import { cx } from "@/utils/cx";
 
-const TITLE = { swap: "Swap", rebalance: "Rebalance", deposit: "Deposit", withdraw: "Withdrawal" } as const;
+const TITLE = { swap: "Swap", rebalance: "Rebalance", deposit: "Deposit", withdraw: "Withdrawal", faucet: "Faucet claim" } as const;
 
 function Matched({ pct, rest }: { pct: number; rest: number }) {
   return (
@@ -69,9 +70,26 @@ function Body({ a }: { a: Activity }) {
       </>
     );
   }
+  if (a.kind === "faucet") {
+    return (
+      <>
+        <KeyValue label="Received">
+          <span className="text-pos">
+            {tokenAmountPrecise(a.amount, a.symbol)} {tokenLabel(a.symbol)}
+          </span>
+        </KeyValue>
+        <KeyValue label="From">SAMA faucet (devnet)</KeyValue>
+        <KeyValue label="Transaction">
+          <a href={txUrl(a.sig)} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-act hover:underline">
+            {a.sig.slice(0, 8)}…{a.sig.slice(-6)}
+          </a>
+        </KeyValue>
+      </>
+    );
+  }
   return (
     <>
-      <KeyValue label="Amount">{tokenAmountPrecise(a.amount, "USDC")} USDC</KeyValue>
+      <KeyValue label="Amount">{tokenAmountPrecise(a.amount, a.symbol ?? "USDC")} {tokenLabel(a.symbol ?? "USDC")}</KeyValue>
       <KeyValue label={a.kind === "deposit" ? "From" : "To"}>
         <span className="font-mono text-[13px]">{a.address}</span>
       </KeyValue>
