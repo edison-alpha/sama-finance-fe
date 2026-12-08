@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 
 /** The `/match` screen: the live picture of the order that is matching, then what it came to. */
 export default function MatchScreen() {
-  const { run, state, result, markSeen, start } = useMatch();
+  const { run, state, result, markSeen, clear } = useMatch();
   const { totalUsd } = usePortfolio();
   const router = useRouter();
 
@@ -41,7 +41,19 @@ export default function MatchScreen() {
   }
 
   if (result) {
-    return <MatchResult run={run} result={result} totalAfter={totalUsd} onRetry={() => start(run.spec, { retry: true })} onLeave={markSeen} />;
+    return (
+      <MatchResult
+        run={run}
+        result={result}
+        totalAfter={totalUsd}
+        onRetry={() => {
+          const path = run.spec.kind === "swap" ? `/swap?${new URLSearchParams({ from: run.spec.from, to: run.spec.to })}` : "/rebalance";
+          clear();
+          router.push(path);
+        }}
+        onLeave={markSeen}
+      />
+    );
   }
 
   const swap = run.spec.kind === "swap";

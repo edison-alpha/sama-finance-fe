@@ -8,7 +8,7 @@ import { Icon } from "@/components/icons/icon";
 import { pct, price, shortAddress } from "@/lib/format";
 import { CopyButton } from "@/modules/explorer/components/copy-button";
 import { Spark } from "@/modules/market/components/spark";
-import { useAssets } from "@/modules/assets/components/assets-provider";
+import type { LiveAsset } from "@/modules/assets/types/asset";
 import { useFetchChart } from "@/modules/indexer/hooks/useIndexer";
 import { technical, technicalRating, type Technical } from "@/modules/rebalance/utils/signals";
 import { tokenLabel } from "@/modules/swap/utils/quote";
@@ -32,8 +32,7 @@ function reason(t: Technical): string {
  * The two stocks with the strongest technical rating among the most traded ones, for when the live column is hidden and
  * the page would otherwise end at the swap form. The ranking is worked out here from daily prices, one vote per indicator.
  */
-export function TopPicks({ onPick }: { onPick: (symbol: string) => void }) {
-  const { assets } = useAssets();
+export function TopPicks({ assets, onPick }: { assets: LiveAsset[]; onPick: (symbol: string) => void }) {
   const pool = useMemo(() => assets.filter((a) => a.kind === "stock" && a.tradable && a.price > 0).sort((a, b) => b.volume24h - a.volume24h).slice(0, POOL), [assets]);
   const chart = useFetchChart(pool.map((a) => a.symbol), "365");
 

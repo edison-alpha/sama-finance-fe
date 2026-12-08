@@ -81,7 +81,7 @@ function SwapSummary({ run, result }: { run: MatchRun; result: SwapResult }) {
   if (result.outcome === "failed")
     return (
       <p className="mt-1.5 text-base text-t2">
-        {tokenLabel(result.from)} moved {run.move.toFixed(1)}% away from the reference price before settling, past the 1.0% price guard. Nothing was traded or sent. Your {tokenAmount(result.amount)} {tokenLabel(result.from)} never left your wallet.
+        Check Activity for your wallet’s latest transactions before placing another swap.
       </p>
     );
   const where = result.circleName;
@@ -159,13 +159,14 @@ function SwapDetail({ run, result }: { run: MatchRun; result: SwapResult }) {
 
 function RebalanceSummary({ run, result, totalAfter }: { run: MatchRun; result: RebalanceResult; totalAfter: number }) {
   if (result.outcome === "failed")
-    return <p className="mt-1.5 text-base text-t2">A price moved past the 1.0% price guard before settling. Nothing was traded or sent, and your portfolio is unchanged.</p>;
+    return <p className="mt-1.5 text-base text-t2">Check Activity for your wallet’s latest transactions before placing another rebalance.</p>;
   return (
     <>
       <p className="mt-1 text-[13px] text-t2">Portfolio value after</p>
       <div className="text-[clamp(32px,6vw,44px)] leading-[1.1] font-bold tracking-tight tabular-nums">{money(totalAfter)}</div>
       <p className="mt-2 text-t2">
-        {result.outcome === "none" ? `No one matched in ${run.waitMinutes} minutes. ${run.jupiter ? "All trades filled on Jupiter." : "Your funds were returned."}` : `${Math.round(result.matchedPct)}% matched in Circles${result.outcome === "partial" && run.jupiter ? ", the rest on Jupiter" : ""}.`} Minimum was {money(result.minAfter)}.
+        {result.outcome === "none" ? `No one matched in ${run.waitMinutes} minutes. ${run.jupiter ? "All trades filled on Jupiter." : "Your funds were returned."}` : `${Math.round(result.matchedPct)}% matched in Circles${result.outcome === "partial" && run.jupiter ? ", the rest on Jupiter" : ""}.`}
+        {result.outcome === "full" && ` The estimated minimum was ${money(result.minAfter)}.`}
       </p>
     </>
   );

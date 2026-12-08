@@ -39,7 +39,7 @@ export function MatchProgress({ run, state }: { run: MatchRun; state: RunState }
           <div className="overflow-hidden text-[clamp(22px,3vw,32px)] leading-[1.1] font-semibold tracking-tight text-ellipsis whitespace-nowrap tabular-nums">
             {amountText(run, state.matched)} <span className="text-[.62em] font-medium text-t2">of {amountText(run, state.total)}{swap && run.spec.kind === "swap" ? ` ${tokenLabel(run.spec.from)}` : ""}</span>
           </div>
-          <div className="flex items-center gap-1.5 text-[15px] text-t2 tabular-nums" title={state.phase === "failed" ? "Stopped by price guard" : ended ? "Window closed" : "Demo runs faster than real time"}>
+          <div className="flex items-center gap-1.5 text-[15px] text-t2 tabular-nums" title={ended ? "Window closed" : "Time left in this round"}>
             <Icon name="clock" size={16} />
             <span>{ended && run.outcome === "full" ? "Done" : left}</span>
           </div>

@@ -15,8 +15,10 @@ export type UserOrderReply = { ok: boolean; round: number; counter_receive: stri
 
 /** Tells the SAMA matcher what the wallet sealed, so the ring can settle (PRD 7.1). The program checks it against the commitment. */
 export async function postUserOrder(body: UserOrderBody): Promise<UserOrderReply> {
-  const res = await fetch(`${base()}/user-order`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(`${base()}/user-order`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(10_000) });
   const j = (await res.json().catch(() => ({}))) as { data?: UserOrderReply; error?: string };
-  if (!res.ok || !j.data) throw new Error(j.error ?? `The matcher refused the order (${res.status}).`);
+  if (!res.ok || !j.data || j.data.ok === false || !Number.isFinite(j.data.round) || !Number.isFinite(j.data.closes_at)) {
+    throw new Error(j.error ?? `The matcher refused the order (${res.status}).`);
+  }
   return j.data;
 }

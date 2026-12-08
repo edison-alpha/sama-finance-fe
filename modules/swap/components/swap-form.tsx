@@ -7,7 +7,6 @@ import { PaneTabs } from "@/modules/trade/components/pane-tabs";
 import { DetailsToggle } from "@/components/ui/detail-row";
 import { useSession } from "@/components/wallet/session-context";
 import { compactAmount, money, nf } from "@/lib/format";
-import { BATCH_MINUTES } from "@/modules/swap/constants/swap";
 import { tokenLabel } from "@/modules/swap/utils/quote";
 import type { Asset, Quote, SwapMode } from "@/modules/swap/types/swap";
 import { AmountBox, FlipButton } from "@/modules/swap/components/amount-box";
@@ -38,13 +37,12 @@ type Props = {
   onMax: () => void;
   onFlip: () => void;
   onPickToken: (side: Side, symbol: string) => void;
-  now: number;
 };
 
 const priceOf = (assets: Asset[], symbol: string): number => assets.find((a) => a.symbol === symbol)?.price ?? 0;
 
 /** The order pane: sell box, receive box, rate, details, and the one call to action. */
-export function SwapForm({ assets, quote, balance, sellText, receiveText, detailsOpen, onToggleDetails, liveColumnHidden, onToggleLiveColumn, onEdit, onMax, onFlip, onPickToken, now }: Props) {
+export function SwapForm({ assets, quote, balance, sellText, receiveText, detailsOpen, onToggleDetails, liveColumnHidden, onToggleLiveColumn, onEdit, onMax, onFlip, onPickToken }: Props) {
   const { ready, address, signIn, signAndSend } = useSession();
   const toast = useToast();
   const match = useMatch();
@@ -58,10 +56,10 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
   const overBalance = quote.error.startsWith("Not enough");
   const rateText = inverted ? `1 ${tokenLabel(to)} = ${compactAmount(1 / quote.rate)} ${tokenLabel(from)}` : `1 ${tokenLabel(from)} = ${compactAmount(quote.rate)} ${tokenLabel(to)}`;
   const connected = ready && !!address;
+  const matching = !!match.run && !match.result;
 
-/** Signs the order right from the button; the button shows where it is, there is no second screen. */
   async function sign() {
-    if (signingStore.get() || !address) return;
+    if (signingStore.get() || matching || !address) return;
     signingStore.set({ kind: "swap", status: "Confirm in your wallet…" });
     try {
       const placed = await submitOrder(quote, { address, signAndSend, bySymbol, onStatus: (text) => signingStore.set({ kind: "swap", status: text }) });
@@ -76,6 +74,7 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
           priceTo: quote.usd / (quote.sell * quote.rate) || 0,
           circleName: `${quote.from} · ${quote.to}`,
           circleId: [quote.from, quote.to].sort().join("-").toLowerCase(),
+          submissionNotice: placed.matcherPending ? "Solana confirmed the order. Tracking it while the matcher status is unknown." : undefined,
         },
         { placed: [placed] },
       );
@@ -95,7 +94,7 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
   const note = !connected ? (
     "Connect a Solana wallet to swap."
   ) : !quote.error ? (
-    `One signature. Whatever isn't matched within ${BATCH_MINUTES} minutes swaps via Jupiter, never below ${compactAmount(quote.minReceive)} ${tokenLabel(to)}.`
+    `One signature submits the order for matching. If it fills, you receive at least ${compactAmount(quote.minReceive)} ${tokenLabel(to)}.`
   ) : overBalance ? (
     <>
       You have {nf(balance(from), 2)} {tokenLabel(from)}.{" "}
@@ -105,9 +104,9 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
     </>
   ) : from === to ? (
     "Pick two different tokens."
-  ) : (
+  ) : quote.error === "Enter an amount" ? (
     "Type an amount or tap Max."
-  );
+  ) : null;
 
   return (
     <>
@@ -119,28 +118,26 @@ export function SwapForm({ assets, quote, balance, sellText, receiveText, detail
       </AmountBox>
 
       <div className="flex items-center justify-between gap-2.5 px-1.5 pt-4 pb-1.5 text-sm font-medium">
-        <button type="button" onClick={() => setInverted((v) => !v)}>
-          {rateText}
-        </button>
+        {quote.rate > 0 ? <button type="button" onClick={() => setInverted((v) => !v)}>{rateText}</button> : <span>Reference price unavailable</span>}
         <DetailsToggle open={detailsOpen} onToggle={onToggleDetails} />
       </div>
-      <SwapDetails quote={quote} open={detailsOpen} now={now} />
+      <SwapDetails quote={quote} open={detailsOpen} />
 
       {job ? (
         <JobCta job={job} />
       ) : (
         <>
-          <Cta tone={signing ? "busy" : cta.tone} disabled={cta.disabled || signing || otherSigning} aria-busy={signing} onClick={cta.onClick}>
+          <Cta tone={signing ? "busy" : cta.tone} disabled={cta.disabled || signing || otherSigning || matching} aria-busy={signing} onClick={cta.onClick}>
             {signing ? (
               <>
                 <Spinner />
                 {status || "Working…"}
               </>
             ) : (
-              cta.label
+              matching ? "Rebalance in progress" : cta.label
             )}
           </Cta>
-          <Note>{note}</Note>
+          {note && <Note>{note}</Note>}
         </>
       )}
 

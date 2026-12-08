@@ -109,7 +109,7 @@ export function SwapStage({ run, state }: { run: MatchRun; state: RunState }) {
                     {l.wallet}
                     
                   </b>
-                  <small className={cx("block text-[13px] phone:text-xs", stopped ? "text-neg" : "text-match")}>{landed ? `${tokenAmount(l.units)} ${tokenLabel(spec.from)} matched` : stopped ? "Stopped by price guard" : l.pending ? "Order in this round" : `Matching ${tokenAmount(l.units)} ${tokenLabel(spec.from)}`}</small>
+                  <small className={cx("block text-[13px] phone:text-xs", stopped ? "text-neg" : "text-match")}>{landed ? `${tokenAmount(l.units)} ${tokenLabel(spec.from)} matched` : stopped ? "No fill confirmed" : l.pending ? "Order in this round" : `Matching ${tokenAmount(l.units)} ${tokenLabel(spec.from)}`}</small>
                 </span>
                 <span className={cx("ml-1.5 flex", stopped ? "text-neg" : "text-match")}>
                   <Icon name={landed ? "check" : stopped ? "alert" : "loading"} size={18} spin={!landed && !stopped} />

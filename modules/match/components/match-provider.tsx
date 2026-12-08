@@ -9,7 +9,7 @@ import { getSettings } from "@/modules/settings/utils/settings";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
 
 type MatchApi = MatchSnapshot & {
-  start: (spec: MatchSpec, opts?: { placed?: PlacedOrder[]; retry?: boolean }) => void;
+  start: (spec: MatchSpec, opts: { placed: PlacedOrder[] }) => void;
   clear: () => void;
   markSeen: () => void;
 };
@@ -31,8 +31,8 @@ export function useMatch(): MatchApi {
   return {
     ...snap,
     start: (spec, opts) => {
-      store.start(spec, { placed: opts?.placed });
-      if (getSettings().track === "full" && !opts?.retry) router.push("/match");
+      store.start(spec, opts);
+      if (getSettings().track === "full") router.push("/match");
     },
     clear: () => store.clear(),
     markSeen: () => store.markSeen(),

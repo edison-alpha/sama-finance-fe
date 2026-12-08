@@ -29,7 +29,7 @@ const SPRING = { type: "spring", stiffness: 140, damping: 24 } as const;
  */
 export function JobCta({ job }: { job: Job }) {
   const router = useRouter();
-  const { clear, start } = useMatch();
+  const { clear } = useMatch();
   const { run, state, result } = job;
   const done = !!result;
   const failed = result?.outcome === "failed";
@@ -47,11 +47,7 @@ export function JobCta({ job }: { job: Job }) {
     state,
     result ? { matchedPct: result.matchedPct, failed } : null,
   );
-  const note = done
-    ? failed
-      ? "Price moved past the guard. Nothing traded"
-      : result.headline
-    : statusText(run, state.phase);
+  const note = done ? result.headline : statusText(run, state.phase);
 
   return (
     <>
@@ -93,7 +89,7 @@ export function JobCta({ job }: { job: Job }) {
         </span>
       </Cta>
       <Note>
-        {note}.{" "}
+        {note.replace(/\.$/, "")}.{" "}
         <button type="button" onClick={() => router.push("/match")}>
           {done ? "View details" : "Watch live"}
         </button>
@@ -102,9 +98,7 @@ export function JobCta({ job }: { job: Job }) {
             {" · "}
             <button
               type="button"
-              onClick={() =>
-                failed ? start(run.spec, { retry: true }) : clear()
-              }
+              onClick={clear}
             >
               {failed ? "Try again" : swap ? "New swap" : "Done"}
             </button>

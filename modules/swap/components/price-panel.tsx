@@ -19,7 +19,7 @@ type Props = { from: Asset; to: Asset; circle: IdxCircleDetail | null | undefine
 
 /** Rate of the pair, its history from the prices SAMA recorded each round, and the real figures of the pair's Circle. */
 export function PricePanel({ from, to, circle, now }: Props) {
-  const rate = from.price / to.price;
+  const rate = from.price > 0 && to.price > 0 ? from.price / to.price : 0;
   const [range, setRange] = useRange();
   const [kind, setKind] = useState<ChartKind>("line");
   const chart = useFetchChart([from.symbol, to.symbol], range);
@@ -46,7 +46,7 @@ export function PricePanel({ from, to, circle, now }: Props) {
       </div>
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <b className="text-[clamp(22px,2.4vw,27px)] font-semibold tracking-tight whitespace-nowrap tabular-nums">
-          1 {tokenLabel(from.symbol)} = {compactAmount(rate)} {tokenLabel(to.symbol)}
+          {rate > 0 ? `1 ${tokenLabel(from.symbol)} = ${compactAmount(rate)} ${tokenLabel(to.symbol)}` : "Reference price unavailable"}
         </b>
         <RangeSelect range={range} onRange={setRange} />
       </div>

@@ -19,7 +19,7 @@ export function PaneTabs({ current, columnHidden, onToggleColumn }: { current: "
       {onToggleColumn && (
         <button
           type="button"
-          className="ml-auto inline-grid size-10 place-items-center rounded-xl text-t2 transition hover:bg-s1 hover:text-t1 aria-pressed:text-t1 narrow:hidden"
+          className="ml-auto inline-grid size-10 place-items-center rounded-xl text-t2 transition hover:bg-s1 hover:text-t1 aria-pressed:text-t1"
           aria-pressed={columnHidden}
           aria-label={columnHidden ? "Show market info" : "Hide market info"}
           title={columnHidden ? "Show market info" : "Hide market info"}

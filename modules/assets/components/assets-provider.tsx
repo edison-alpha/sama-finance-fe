@@ -15,6 +15,7 @@ type AssetsApi = {
   priceOf: (symbol: string) => number;
   isLoading: boolean;
   error: Error | null;
+  refetch: () => void;
 };
 
 const AssetsContext = createContext<AssetsApi | null>(null);
@@ -38,8 +39,8 @@ export function AssetsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AssetsApi>(() => {
     const bySymbol = Object.fromEntries(assets.map((a) => [a.symbol, a]));
     const byMint = Object.fromEntries(assets.map((a) => [a.mint, a]));
-    return { assets, bySymbol, byMint, priceOf: (s) => bySymbol[s]?.price ?? 0, isLoading: q.isPending, error: q.error };
-  }, [assets, q.isPending, q.error]);
+    return { assets, bySymbol, byMint, priceOf: (s) => bySymbol[s]?.price ?? 0, isLoading: q.isPending, error: q.error, refetch: q.refetch };
+  }, [assets, q.isPending, q.error, q.refetch]);
   return <AssetsContext.Provider value={value}>{children}</AssetsContext.Provider>;
 }
 

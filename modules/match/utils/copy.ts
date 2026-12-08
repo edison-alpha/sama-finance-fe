@@ -3,6 +3,7 @@ import type { MatchRun, Phase, RunState } from "@/modules/match/types/match";
 
 /** Text for the status row and the progress button, shared so every place says the same thing. */
 export function statusText(run: MatchRun, phase: Phase): string {
+  if ((phase === "find" || phase === "match") && run.spec.submissionNotice) return run.spec.submissionNotice;
   const swap = run.spec.kind === "swap";
   const leg = run.legs[0]!;
   if (phase === "find") return `Finding a Circle for ${swap && run.spec.kind === "swap" ? `${tokenLabel(run.spec.from)} → ${tokenLabel(run.spec.to)}` : `${run.legs.length} trades`}`;
@@ -15,7 +16,7 @@ export function statusText(run: MatchRun, phase: Phase): string {
     if (run.outcome === "none") return run.jupiter ? `No one matched in ${run.waitMinutes} minutes. Filling on Jupiter` : `No one matched in ${run.waitMinutes} minutes. Returning your funds`;
     return run.jupiter ? "Filling the rest on Jupiter" : "Returning the unmatched part";
   }
-  if (phase === "failed") return "Price moved past the 1.0% guard";
+  if (phase === "failed") return "No fill confirmed for this order";
   return "Done";
 }
 
@@ -23,9 +24,9 @@ export function statusText(run: MatchRun, phase: Phase): string {
 export function jobLabel(run: MatchRun, state: RunState, done: { matchedPct: number; failed: boolean } | null): string {
   const swap = run.spec.kind === "swap";
   const noun = swap ? "Swap" : "Rebalance";
-  if (done) return done.failed ? `${noun} stopped by price guard` : `${noun} done · ${Math.round(done.matchedPct)}% matched`;
+  if (done) return done.failed ? `${noun} ended without a fill` : `${noun} done · ${Math.round(done.matchedPct)}% matched`;
   if (state.phase === "find") return "Sealed until the round closes…";
-  if (state.phase === "failed") return "Stopped by price guard";
+  if (state.phase === "failed") return "No fill confirmed";
   if (state.phase === "settle") return run.outcome === "full" ? "Settling on Solana…" : run.jupiter ? "Sending the rest via Jupiter…" : "Returning the unmatched part…";
   const pct = state.total ? Math.round((state.matched / state.total) * 100) : 0;
   return pct === 0 ? (run.outcome === "none" ? "Waiting for orders…" : "Matching…") : `Matching · ${pct}% matched`;

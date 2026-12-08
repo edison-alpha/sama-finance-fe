@@ -8,7 +8,7 @@ export type NavItem = {
   icon: IconName;
   /** Tooltip when the sidebar is collapsed, when different from the label. */
   tip?: string;
-  /** Extra path prefixes that keep this item highlighted (a swap lives under Rebalance, as in the demo). */
+  /** Extra path prefixes that keep this item highlighted. */
   also?: string[];
 };
 export type NavSection = { title: string; items: NavItem[] };
@@ -18,7 +18,7 @@ export const NAV: NavSection[] = [
     title: "Portfolio",
     items: [
       { label: "Home", href: "/", icon: "home" },
-      { label: "Rebalance", href: "/swap", icon: "rebalance", also: ["/rebalance", "/orders"] },
+      { label: "Trade", href: "/swap", icon: "rebalance", also: ["/rebalance"] },
       { label: "Target", href: "/target", icon: "target" },
       { label: "Activity", href: "/activity", icon: "activity" },
     ],
