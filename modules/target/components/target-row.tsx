@@ -46,7 +46,7 @@ export function TargetRow({ symbol, value, now, rest, plan, onChange, onRemove }
             inputMode="numeric"
             value={value}
             onFocus={(e) => e.currentTarget.select()}
-            onChange={(e) => onChange(Number(e.target.value.replace(/D/g, "")))}
+            onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, "")))}
             onKeyDown={(e) => {
               if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
               e.preventDefault();

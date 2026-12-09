@@ -14,7 +14,7 @@ export function PairHeader({ from, to, pair }: { from: string; to: string; pair:
       badge={<Badge tone={(pair.status === "none" ? "quiet" : pair.status) as Tone}>{STATUS_LABEL[pair.status]}</Badge>}
       action={<PillLink href="/circles">Open Circle</PillLink>}
     >
-      {pair.status === "none" ? "No Circle for this pair yet. Your swap opens one, and the rest goes to Jupiter." : `${pair.people} people in this Circle right now. Orders are matched together when the round closes.`}
+      {pair.status === "none" ? "Orders for this pair are matched when the round closes." : `${pair.people} people in this Circle right now. Orders are matched together when the round closes.`}
     </TitleRow>
   );
 }

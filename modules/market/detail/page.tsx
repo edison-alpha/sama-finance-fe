@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { SkeletonPage } from "@/components/ui/skeleton";
 import { Icon } from "@/components/icons/icon";
 import { TokenLogo } from "@/components/token/token-logo";
@@ -9,7 +10,6 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KeyValue } from "@/components/ui/key-value";
 import { money, tokenAmountPrecise } from "@/lib/format";
-import { useState } from "react";
 import { useCircles } from "@/modules/circles/hooks/useCircles";
 import { useAssets } from "@/modules/assets/components/assets-provider";
 import { usePortfolio } from "@/modules/portfolio/components/portfolio-provider";
@@ -28,7 +28,7 @@ import { cx } from "@/utils/cx";
 
 /** The `/markets/[symbol]` screen: price chart, about, and the Circles and stats around it. */
 export default function StockPage({ symbol }: { symbol: string }) {
-  const [tab, setTab] = useState<StockTab>("overview");
+  const searchParams = useSearchParams();
   const { balanceOf } = usePortfolio();
   const { bySymbol, isLoading } = useAssets();
   const { circles: allCircles } = useCircles();
@@ -87,6 +87,14 @@ export default function StockPage({ symbol }: { symbol: string }) {
   const held = balanceOf(stock.symbol);
   const circles = allCircles.filter((c) => c.a === stock.symbol || c.b === stock.symbol).slice(0, 8);
   const tabs: StockTab[] = ["overview", "stats", "analysis", ...(stock.symbol.toUpperCase() in FUNDAMENTALS_MAP ? (["company"] as StockTab[]) : []), "news"];
+  const tab = tabs.find((item) => item === searchParams.get("tab")) ?? "overview";
+  function setTab(next: StockTab) {
+    if (next === tab) return;
+    const url = new URL(window.location.href);
+    if (next === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    window.history.pushState(null, "", url);
+  }
 
   return (
     <div className="mx-auto w-full max-w-300">

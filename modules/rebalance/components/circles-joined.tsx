@@ -28,16 +28,6 @@ export function CirclesJoined({ pairs }: { pairs: PairLeg[] }) {
               trail="Sealed order"
             />
           ))}
-          <ListRow
-            lead={
-              <RowIcon tone="jupiter">
-                <Icon name="flash" size={16} />
-              </RowIcon>
-            }
-            title="Rest via Jupiter"
-            detail="Only what isn't matched in 5 min"
-            trail="Backup"
-          />
         </>
       ) : (
         <p className="py-4.5 text-center text-sm text-t2">No trades, so no Circles to join.</p>

@@ -19,7 +19,6 @@ import { env } from "@/lib/env";
 import { relativeTime } from "@/lib/format-time";
 import { noPairStats } from "@/modules/market/constants/pairs";
 import { buildPlan, driftRows, rebalanceInfo, totalDrift } from "@/modules/portfolio/utils/plan";
-import { BATCH_MINUTES } from "@/modules/swap/constants/swap";
 import { CirclesJoined } from "@/modules/rebalance/components/circles-joined";
 import { MixPanel } from "@/modules/rebalance/components/mix-panel";
 import { TradesList } from "@/modules/rebalance/components/trades-list";
@@ -62,15 +61,15 @@ export default function RebalanceScreen() {
   const sumOk = sum === 100;
   const hasTrades = plan.trades.length > 0 && sumOk;
   const connected = ready && !!address;
+  const matching = !!match.run && !match.result;
   const last = activities.find((a) => a.kind === "rebalance" && !a.failed);
 
-/** Signs every sealed order in turn. The button shows where it is; there is no second screen. */
   async function sign() {
-    if (signingStore.get() || !address) return;
+    if (signingStore.get() || matching || !address) return;
     signingStore.set({ kind: "rebalance", status: "Confirm in your wallet…" });
     try {
-      const placed = await submitRebalance(plan, { address, signAndSend, bySymbol, onStatus: (text) => signingStore.set({ kind: "rebalance", status: text }) }, priceOf);
-      match.start({ kind: "rebalance", trades: plan.trades, total: plan.total, minAfter: plan.minAfter, prices: Object.fromEntries(plan.trades.map((t) => [t.symbol, priceOf(t.symbol)])) }, { placed });
+      const { placed, notice } = await submitRebalance(plan, { address, signAndSend, bySymbol, onStatus: (text) => signingStore.set({ kind: "rebalance", status: text }) }, priceOf);
+      match.start({ kind: "rebalance", trades: plan.trades, total: plan.total, minAfter: plan.minAfter, prices: Object.fromEntries(plan.trades.map((t) => [t.symbol, priceOf(t.symbol)])), expectedOrders: plan.orders.length, submissionNotice: notice }, { placed });
     } catch (e) {
       toast.show(describeTxError(e), { error: true });
     } finally {
@@ -89,6 +88,9 @@ export default function RebalanceScreen() {
       </Cta>
     );
     note = "Connect a Solana wallet to rebalance.";
+  } else if (matching && match.run?.spec.kind === "swap") {
+    cta = <Cta tone="off" disabled>Swap in progress</Cta>;
+    note = "You can start a rebalance after your swap finishes.";
   } else if (!sumOk) {
     cta = <Cta tone="off" disabled>{`Targets add up to ${sum}%`}</Cta>;
     note = "Raise or lower a stock until the targets add up to 100%.";
@@ -108,7 +110,7 @@ export default function RebalanceScreen() {
         )}
       </Cta>
     );
-    note = `${plan.band.breached ? "" : "You are inside your band, so rebalancing now is optional. "}${plan.orders.length} sealed order${plan.orders.length === 1 ? "" : "s"}, one signature each. Unmatched parts swap via Jupiter, never below the minimum.`;
+    note = `${plan.band.breached ? "" : "You are inside your band, so rebalancing now is optional. "}${plan.orders.length} sealed order${plan.orders.length === 1 ? "" : "s"}, one signature each.`;
   }
 
   return (
@@ -130,12 +132,10 @@ export default function RebalanceScreen() {
           <DetailsToggle open={detailsOpen} onToggle={() => setDetailsOpen((o) => !o)} />
         </div>
         <Collapse open={detailsOpen}>
-          <DetailRow label="Minimum value after">{hasTrades ? money(plan.minAfter) : "–"}</DetailRow>
+          <DetailRow label="Minimum if all orders fill">{hasTrades ? money(plan.minAfter) : "–"}</DetailRow>
           <DetailRow label="Rebalance band">{`±${ABS_BAND_PTS} pts or ${REL_BAND * 100}% of target`}</DetailRow>
           <DetailRow label="Sealed orders">{hasTrades ? String(plan.orders.length) : "–"}</DetailRow>
-          <DetailRow label="Any rest routes via">Jupiter</DetailRow>
           <DetailRow label="SAMA fee">None</DetailRow>
-          <DetailRow label="Longest wait">{BATCH_MINUTES} min</DetailRow>
           <DetailRow label="Reference price">CoinGecko · {clockTime(now)}</DetailRow>
         </Collapse>
         {job ? (
